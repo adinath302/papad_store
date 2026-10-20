@@ -39,7 +39,7 @@ const faqs = [
   },
   {
     q: "Do you ship internationally?",
-    a: "Currently we ship across India. International shipping is coming soon — stay tuned!",
+    a: "Currently we ship across India only. International shipping is not available yet.",
   },
 ];
 

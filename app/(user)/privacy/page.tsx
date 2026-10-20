@@ -51,12 +51,12 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-lg font-semibold text-stone-900 mb-3">5. Your Rights</h2>
-            <p>You have the right to access, correct, or delete your personal data at any time. Contact us at hello@papadcompany.com for any data-related requests.</p>
+            <p>You have the right to access, correct, or delete your personal data at any time. Contact us at adinathgaware23072003@gmail.com for any data-related requests.</p>
           </section>
 
           <section>
             <h2 className="text-lg font-semibold text-stone-900 mb-3">6. Contact</h2>
-            <p>For questions about this policy, reach out to us at hello@papadcompany.com or call +91 98765 43210.</p>
+            <p>For questions about this policy, reach out to us at adinathgaware23072003@gmail.com or call +91 78229 01803.</p>
           </section>
         </div>
       </div>

@@ -9,45 +9,6 @@ export type FeaturedReview = {
   product: { name: string };
 };
 
-const FALLBACK_REVIEWS: FeaturedReview[] = [
-  {
-    id: "fallback-0",
-    name: "Priya Sharma",
-    rating: 5,
-    comment:
-      "The moong papads are exactly like my grandmother used to make. Crispy, fresh, and perfectly spiced. Will definitely order again!",
-    createdAt: new Date(0).toISOString(),
-    product: { name: "" },
-  },
-  {
-    id: "fallback-1",
-    name: "Rajesh Kumar",
-    rating: 5,
-    comment:
-      "Excellent packaging — not a single papad was broken. Delivery was quick and the masala variant is our new family favorite.",
-    createdAt: new Date(0).toISOString(),
-    product: { name: "" },
-  },
-  {
-    id: "fallback-2",
-    name: "Ananya Patel",
-    rating: 5,
-    comment:
-      "Authentic taste that takes me back to Rajasthan. The garlic papads are incredible with evening chai. Highly recommended!",
-    createdAt: new Date(0).toISOString(),
-    product: { name: "" },
-  },
-  {
-    id: "fallback-3",
-    name: "Suresh Menon",
-    rating: 4,
-    comment:
-      "Ordered the festive combo for Diwali — guests loved it. Quality is consistent and prices are very fair for handmade products.",
-    createdAt: new Date(0).toISOString(),
-    product: { name: "" },
-  },
-];
-
 export async function getFeaturedReviews(): Promise<FeaturedReview[]> {
   try {
     const reviews = await prisma.review.findMany({
@@ -82,12 +43,8 @@ export async function getFeaturedReviews(): Promise<FeaturedReview[]> {
       }),
     );
 
-    if (data.length < 4) {
-      data.push(...FALLBACK_REVIEWS.slice(0, 4 - data.length));
-    }
-
     return data;
   } catch {
-    return FALLBACK_REVIEWS;
+    return [];
   }
 }

@@ -53,13 +53,13 @@ export default function ShippingPolicyPage() {
             <ul className="list-disc pl-5 space-y-1">
               <li>If a package is returned to us due to an incorrect address provided by you, a re-shipping fee may apply</li>
               <li>If you are unavailable at the time of delivery, the courier partner will attempt re-delivery</li>
-              <li>For any delivery concerns, contact us at hello@papadcompany.com</li>
+              <li>For any delivery concerns, contact us at adinathgaware23072003@gmail.com</li>
             </ul>
           </section>
 
           <section>
             <h2 className="text-lg font-semibold text-stone-900 mb-3">7. Contact</h2>
-            <p>For shipping-related queries, reach out to us at hello@papadcompany.com or call +91 98765 43210.</p>
+            <p>For shipping-related queries, reach out to us at adinathgaware23072003@gmail.com or call +91 78229 01803.</p>
           </section>
         </div>
       </div>

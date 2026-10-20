@@ -38,29 +38,77 @@ export async function POST(req: Request) {
     const cookieStore = await cookies();
     const userId = cookieStore.get("userId")?.value;
 
-    if (userId) {
-      const { allowed } = await checkRateLimit(`review:${userId}`, 5, 60_000);
-      if (!allowed) {
-        return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
-      }
+    if (!userId) {
+      return NextResponse.json(
+        { error: "Please sign in to write a review" },
+        { status: 401 },
+      );
+    }
+
+    const { allowed } = await checkRateLimit(`review:${userId}`, 5, 60_000);
+    if (!allowed) {
+      return NextResponse.json(
+        { error: "Too many requests. Please try again later." },
+        { status: 429 },
+      );
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, email: true },
+    });
+    if (!user) {
+      return NextResponse.json(
+        { error: "Please sign in to write a review" },
+        { status: 401 },
+      );
     }
 
     const body = await req.json();
-    const { productId, rating, comment, name, email } = body;
-    if (!productId || !rating || !comment) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    const { productId, rating, comment } = body;
+    const ratingValue = Number(rating);
+    const text = typeof comment === "string" ? comment.trim() : "";
+
+    if (!productId || !Number.isInteger(ratingValue) || ratingValue < 1 || ratingValue > 5) {
+      return NextResponse.json(
+        { error: "Rating must be a whole number between 1 and 5" },
+        { status: 400 },
+      );
     }
-    if (rating < 1 || rating > 5) {
-      return NextResponse.json({ error: "Rating must be between 1 and 5" }, { status: 400 });
+    if (text.length < 5 || text.length > 1000) {
+      return NextResponse.json(
+        { error: "Review must be between 5 and 1000 characters" },
+        { status: 400 },
+      );
     }
+
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+      select: { id: true },
+    });
+    if (!product) {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
+
+    const existing = await prisma.review.findFirst({
+      where: { productId, userId },
+      select: { id: true },
+    });
+    if (existing) {
+      return NextResponse.json(
+        { error: "You have already reviewed this product" },
+        { status: 409 },
+      );
+    }
+
     const review = await prisma.review.create({
       data: {
         productId,
-        userId: userId || null,
-        name: name || "Anonymous",
-        email: email || null,
-        rating,
-        comment,
+        userId,
+        name: user.name?.trim() || "Customer",
+        email: user.email,
+        rating: ratingValue,
+        comment: text,
       },
     });
     return NextResponse.json(review);

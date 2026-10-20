@@ -4,6 +4,7 @@ import FilterSidebar from "@/components/Products/FilterSidebar";
 import SearchBar from "@/components/Products/SearchBar";
 import SortSelect from "@/components/Products/SortSelect";
 import { serializeProducts } from "@/lib/serialize-product";
+import { attachReviewStats } from "@/lib/product-ratings";
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +55,7 @@ export default async function ProductPage({
       }),
       prisma.product.count({ where }),
     ]);
-    products = serializeProducts(rows);
+    products = serializeProducts(await attachReviewStats(rows));
     totalCount = count;
   } catch (error) {
     console.error("PRODUCTS PAGE ERROR:", error);

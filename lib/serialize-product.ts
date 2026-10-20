@@ -8,6 +8,10 @@ export function serializeProduct(product: any) {
     image: product.image ?? null,
     thumbnail: product.thumbnail ?? null,
     productType: product.productType ?? "weight",
+    ratingAvg:
+      typeof product.ratingAvg === "number" ? product.ratingAvg : null,
+    reviewCount:
+      typeof product.reviewCount === "number" ? product.reviewCount : 0,
     productvariant: Array.isArray(product.productvariant)
       ? product.productvariant.map((v: any) => ({
           id: String(v.id),

@@ -23,7 +23,7 @@ export default function ReturnsPage() {
             <p>You must report any issue within <strong>7 days</strong> of delivery. Requests after 7 days will not be eligible for resolution.</p>
             <ul className="list-disc pl-5 mt-2 space-y-1">
               <li>Report must include your order number and photographic evidence</li>
-              <li>Email photos showing the damage or defect to hello@papadcompany.com</li>
+              <li>Email photos showing the damage or defect to adinathgaware23072003@gmail.com</li>
               <li>We will review and respond within 48 hours</li>
             </ul>
           </section>
@@ -67,8 +67,8 @@ export default function ReturnsPage() {
             <h2 className="text-lg font-semibold text-stone-900 mb-3">7. Contact Us</h2>
             <p>For any return-related queries, contact us at:</p>
             <ul className="list-disc pl-5 mt-2 space-y-1">
-              <li>Email: hello@papadcompany.com</li>
-              <li>Phone: +91 98765 43210</li>
+              <li>Email: adinathgaware23072003@gmail.com</li>
+              <li>Phone: +91 78229 01803</li>
               <li>Please include your order number in all communications</li>
             </ul>
           </section>

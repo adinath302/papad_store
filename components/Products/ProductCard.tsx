@@ -129,20 +129,24 @@ const ProductCard = memo(function ProductCard({ product, wishlisted: initialWish
           </Link>
         </div>
 
-        <div className="flex items-center gap-1">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Star
-              key={i}
-              size={11}
-              className={
-                i < 4
-                  ? "text-amber-400 fill-amber-400"
-                  : "text-stone-200 fill-stone-200"
-              }
-            />
-          ))}
-          <span className="text-[10px] text-stone-400 ml-1">(4.8)</span>
-        </div>
+        {product.reviewCount > 0 && (
+          <div className="flex items-center gap-1">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Star
+                key={i}
+                size={11}
+                className={
+                  i < Math.round(product.ratingAvg ?? 0)
+                    ? "text-amber-400 fill-amber-400"
+                    : "text-stone-200 fill-stone-200"
+                }
+              />
+            ))}
+            <span className="text-[10px] text-stone-400 ml-1">
+              {Number(product.ratingAvg).toFixed(1)} ({product.reviewCount})
+            </span>
+          </div>
+        )}
 
         <p className="text-base font-bold text-stone-900">
           ₹{price}

@@ -91,9 +91,7 @@ export default function ReviewsSection({
 
             <p className="font-semibold text-stone-900">{review.name}</p>
             <p className="text-xs text-stone-500 mt-1">
-              {review.product.name
-                ? `Verified Buyer · ${review.product.name}`
-                : "Verified Buyer"}
+              {review.product.name || "Customer"}
               {review.createdAt && ` · ${formatDate(review.createdAt)}`}
             </p>
           </div>

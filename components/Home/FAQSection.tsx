@@ -18,7 +18,7 @@ const faqs = [
   },
   {
     q: "Is there a minimum order value?",
-    a: "There is no minimum order. Orders above ₹499 qualify for free shipping across India.",
+    a: "There is no minimum order. Orders above ₹599 qualify for free shipping across India.",
   },
   {
     q: "How do I roast or fry the papads?",
@@ -26,7 +26,7 @@ const faqs = [
   },
   {
     q: "Can I place bulk or wholesale orders?",
-    a: "Absolutely. For restaurants, caterers, or large events, reach out via our contact page or email hello@papadcompany.com for custom pricing.",
+    a: "Absolutely. For restaurants, caterers, or large events, reach out via our contact page or email adinathgaware23072003@gmail.com for custom pricing.",
   },
 ];
 

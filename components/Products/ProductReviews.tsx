@@ -1,8 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Star, Loader2 } from "lucide-react";
 import { fetchCsrf } from "@/lib/csrf-client";
+import { isLoggedIn } from "@/lib/guest-cart";
 import { useToast } from "@/components/Toast/ToastProvider";
 
 export default function ProductReviews({ productId }: { productId: string }) {
@@ -10,10 +13,17 @@ export default function ProductReviews({ productId }: { productId: string }) {
   const [avgRating, setAvgRating] = useState(0);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({ rating: 5, comment: "", name: "", email: "" });
+  const [form, setForm] = useState({ rating: 5, comment: "" });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const { toast } = useToast();
+  const pathname = usePathname();
+  const [loggedIn, setLoggedIn] = useState(false);
+
+  useEffect(() => {
+    const logged = isLoggedIn();
+    queueMicrotask(() => setLoggedIn(logged));
+  }, []);
 
   useEffect(() => {
     fetch(`/api/reviews?productId=${productId}`)
@@ -96,30 +106,43 @@ export default function ProductReviews({ productId }: { productId: string }) {
 
           {!submitted && (
             <div className="bg-white border border-stone-200 rounded-xl p-6">
-              <h3 className="text-sm font-bold text-stone-800 mb-4">Write a Review</h3>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-medium text-stone-500 mb-1.5">Rating</label>
-                  <div className="flex gap-1">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <button key={s} type="button" onClick={() => setForm((p) => ({ ...p, rating: s }))}>
-                        <Star size={22} className={s <= form.rating ? "fill-amber-400 text-amber-400" : "fill-stone-200 text-stone-200 hover:fill-amber-300 transition-colors"} />
-                      </button>
-                    ))}
-                  </div>
+              {loggedIn ? (
+                <>
+                  <h3 className="text-sm font-bold text-stone-800 mb-4">Write a Review</h3>
+                  <form onSubmit={handleSubmit} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-medium text-stone-500 mb-1.5">Rating</label>
+                      <div className="flex gap-1">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <button key={s} type="button" onClick={() => setForm((p) => ({ ...p, rating: s }))}>
+                            <Star size={22} className={s <= form.rating ? "fill-amber-400 text-amber-400" : "fill-stone-200 text-stone-200 hover:fill-amber-300 transition-colors"} />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-stone-500 mb-1.5">Comment</label>
+                      <textarea value={form.comment} onChange={(e) => setForm((p) => ({ ...p, comment: e.target.value }))} required minLength={5} maxLength={1000} rows={3} placeholder="Share your experience..." className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-stone-400 resize-y" />
+                    </div>
+                    <button type="submit" disabled={submitting} className="w-full bg-emerald-800 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold text-sm transition-all disabled:bg-stone-300 flex items-center justify-center gap-2">
+                      {submitting ? <><Loader2 size={16} className="animate-spin" /> Submitting...</> : "Submit Review"}
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <div className="text-center py-6">
+                  <h3 className="text-sm font-bold text-stone-800 mb-2">Share your experience</h3>
+                  <p className="text-sm text-stone-500 mb-5">
+                    Sign in to write a review for this product.
+                  </p>
+                  <Link
+                    href={`/login?redirect=${encodeURIComponent(pathname || "/")}`}
+                    className="inline-flex items-center justify-center bg-emerald-800 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl font-bold text-sm transition-all"
+                  >
+                    Sign in to review
+                  </Link>
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-stone-500 mb-1.5">Name</label>
-                  <input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} placeholder="Your name" className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-stone-400" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-stone-500 mb-1.5">Comment</label>
-                  <textarea value={form.comment} onChange={(e) => setForm((p) => ({ ...p, comment: e.target.value }))} required rows={3} placeholder="Share your experience..." className="w-full border border-stone-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-stone-400 resize-y" />
-                </div>
-                <button type="submit" disabled={submitting} className="w-full bg-emerald-800 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold text-sm transition-all disabled:bg-stone-300 flex items-center justify-center gap-2">
-                  {submitting ? <><Loader2 size={16} className="animate-spin" /> Submitting...</> : "Submit Review"}
-                </button>
-              </form>
+              )}
             </div>
           )}
         </div>

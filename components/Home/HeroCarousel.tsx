@@ -26,11 +26,11 @@ const SLIDE_DATA = [
   },
   {
     id: 3,
-    title: "Festive Combos",
-    subtitle: "Gift-Ready Boxes",
-    desc: "Curated assortments perfect for celebrations, gifting, and family gatherings.",
+    title: "Made in Small Batches",
+    subtitle: "Freshness First",
+    desc: "Every order is prepared fresh after you place it — no preservatives, just traditional methods and honest ingredients.",
     imgKey: "hero_slide_3",
-    cta: "View Combos",
+    cta: "Shop Fresh",
     href: "/products",
   },
 ];

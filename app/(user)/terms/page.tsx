@@ -58,7 +58,7 @@ export default function TermsPage() {
 
           <section>
             <h2 className="text-lg font-semibold text-stone-900 mb-3">7. Contact</h2>
-            <p>For any questions regarding these terms, contact us at hello@papadcompany.com or call +91 98765 43210.</p>
+            <p>For any questions regarding these terms, contact us at adinathgaware23072003@gmail.com or call +91 78229 01803.</p>
           </section>
         </div>
       </div>

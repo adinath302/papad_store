@@ -7,7 +7,6 @@ import {
   Plus,
   Minus,
   Loader2,
-  Star,
   ShoppingBag,
   Check,
   Heart,
@@ -401,6 +400,7 @@ function RelatedProductCard({ product }: { product: any }) {
           alt={product.name}
           fill
           loading="lazy"
+          sizes="(max-width: 768px) 50vw, 25vw"
           className="object-cover group-hover:scale-105 transition-transform duration-500"
         />
       </div>

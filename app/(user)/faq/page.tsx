@@ -21,7 +21,7 @@ const faqs = [
   },
   {
     q: "Is there a minimum order value?",
-    a: "There is no minimum order value. You can order as little or as much as you like. Free shipping is applicable on orders above ₹499.",
+    a: "There is no minimum order value. You can order as little or as much as you like. Free shipping is applicable on orders above ₹599.",
   },
   {
     q: "How do I roast or fry papads?",
@@ -29,7 +29,7 @@ const faqs = [
   },
   {
     q: "Can I place bulk orders?",
-    a: "Absolutely! We welcome bulk orders for events, restaurants, and wholesale. Contact us at hello@papadcompany.com for custom pricing and quantity discounts.",
+    a: "Absolutely! We welcome bulk orders for events, restaurants, and wholesale. Contact us at adinathgaware23072003@gmail.com for custom pricing and quantity discounts.",
   },
   {
     q: "What payment methods do you accept?",

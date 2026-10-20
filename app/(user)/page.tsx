@@ -1,11 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { serializeProducts } from "@/lib/serialize-product";
+import { attachReviewStats } from "@/lib/product-ratings";
 import dynamic from "next/dynamic";
 import HeroCarousel from "@/components/Home/HeroCarousel";
 import PromoBar from "@/components/Home/PromoBar";
 import TrustMarquee from "@/components/Home/TrustMarquee";
-import CategoryGrid from "@/components/Home/CategoryGrid";
-import CombosSection from "@/components/Home/CombosSection";
 import TrustMetrics from "@/components/Home/TrustMetrics";
 import BestsellerReviews from "@/components/Home/BestsellerReviews";
 import ProductCard from "@/components/Products/ProductCard";
@@ -55,7 +54,7 @@ export default async function Home() {
         getFeaturedReviews(),
       ]);
 
-    products = serializeProducts(productRows);
+    products = serializeProducts(await attachReviewStats(productRows));
     ordersDelivered = deliveredAgg;
     happyCustomers = uniqueCustomers.length;
     productsMade = unitsSold._sum.quantity ?? 0;
@@ -75,8 +74,6 @@ export default async function Home() {
       </section>
 
       <TrustMarquee customerCount={happyCustomers > 0 ? happyCustomers : undefined} />
-
-      <CategoryGrid />
 
       <HeritageSection />
 
@@ -125,8 +122,6 @@ export default async function Home() {
         happyCustomers={happyCustomers}
         productsMade={productsMade}
       />
-
-      <CombosSection />
 
       <ReviewsSection reviews={featuredReviews} />
 

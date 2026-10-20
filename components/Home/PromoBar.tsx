@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { X, Zap, Truck, Sparkles, Heart } from "lucide-react";
+import { X, Truck, Sparkles, Heart } from "lucide-react";
 
 const promos = [
-  { text: "Enjoy ₹50 OFF on your first order — Code: WELCOME50", icon: Zap },
-  { text: "FREE shipping on orders above ₹499", icon: Truck },
+  { text: "FREE shipping on orders above ₹599", icon: Truck },
   { text: "Handmade & sun-dried — authentic taste since 1984", icon: Sparkles },
-  { text: "Trusted by 10,000+ happy customers across India", icon: Heart },
+  { text: "Traditional family recipes, prepared fresh to order", icon: Heart },
 ];
 
 const STORAGE_KEY = "papad_promo_dismissed";
