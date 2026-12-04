@@ -34,6 +34,22 @@ async function findUserByEmail(email: string) {
   }
 }
 
+/**
+ * Host, port and database of the configured DATABASE_URL — never the user or
+ * password. A failed sign-in in production is almost always the function not
+ * being able to reach this host, and this line says which host it tried.
+ */
+function describeDatabaseTarget(): string {
+  const url = process.env.DATABASE_URL || "";
+  if (!url) return "DATABASE_URL is not set";
+  try {
+    const parsed = new URL(url);
+    return `${parsed.hostname}:${parsed.port || "3306"}${parsed.pathname}`;
+  } catch {
+    return "DATABASE_URL could not be parsed";
+  }
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => null);
@@ -110,6 +126,7 @@ export async function POST(req: Request) {
     return res;
   } catch (error) {
     console.error("LOGIN ERROR:", error);
+    console.error("LOGIN DB TARGET:", describeDatabaseTarget());
     // Tell a database/configuration outage apart from an unexpected failure so
     // the user is never left with a dead-end "Login failed".
     const message = error instanceof Error ? error.message : String(error);

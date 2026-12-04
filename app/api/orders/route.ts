@@ -3,7 +3,7 @@ import { validateCsrfToken } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
 import { can, isOwner } from "@/lib/permissions";
 import { cookies } from "next/headers";
-import { sendCustomerShippingNotification, sendCustomerOrderStatusUpdate, resolveCustomerEmail, buildOrderEmailData } from "@/lib/email";
+import { sendAdminOrderStatusUpdate, sendCustomerShippingNotification, sendCustomerOrderStatusUpdate, resolveCustomerEmail, buildOrderEmailData } from "@/lib/email";
 import { getTrackingUrl } from "@/lib/tracking";
 import { calculateSpeedPostRate, estimateZone } from "@/lib/indiapost";
 
@@ -196,6 +196,25 @@ export async function PATCH(req: Request) {
           } catch (e) {
             console.error("Shipping email error:", e);
           }
+        }
+      });
+    }
+
+    // The shop owners are copied on every status change as well as the
+    // customer, so nobody has to poll the admin panel to notice a transition.
+    if (statusChanged) {
+      after(async () => {
+        try {
+          await sendAdminOrderStatusUpdate(
+            {
+              ...buildOrderEmailData(order),
+              trackingUrl: getTrackingUrl(order.courierName, order.trackingId),
+            },
+            prevOrder?.status ?? null,
+            currentUser,
+          );
+        } catch (e) {
+          console.error("Admin status email error:", e);
         }
       });
     }

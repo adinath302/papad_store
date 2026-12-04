@@ -438,6 +438,94 @@ export async function sendCustomerShippingNotification(
   }
 }
 
+export async function sendAdminOrderStatusUpdate(
+  data: OrderEmailData,
+  previousStatus: string | null,
+  actor?: { name?: string | null; email?: string | null } | null,
+) {
+  const transporter = getTransporter();
+  if (!transporter) return;
+
+  const adminEmails = getAdminEmails();
+  if (adminEmails.length === 0) return;
+
+  const fromLabel = previousStatus ? formatOrderStatus(previousStatus) : "New";
+  const toLabel = formatOrderStatus(data.status);
+  const actorLine = actor?.email
+    ? `${actor.name ? `${actor.name} (${actor.email})` : actor.email}`
+    : "System";
+
+  const html = `
+    <div style="font-family:sans-serif;max-width:600px;margin:0 auto;">
+      <div style="background:#065f46;padding:24px;border-radius:12px 12px 0 0;">
+        <h1 style="color:#fff;margin:0;font-size:20px;">📦 Order status changed</h1>
+      </div>
+      <div style="background:#fff;border:1px solid #e5e5e5;border-top:0;padding:24px;border-radius:0 0 12px 12px;">
+        <table style="width:100%;border-collapse:collapse;margin:16px 0;">
+          <tr>
+            <td style="padding:8px 0;color:#888;font-size:13px;">Order ID</td>
+            <td style="padding:8px 0;font-weight:600;font-size:13px;">#${escapeHtml(data.orderId.slice(0, 12).toUpperCase())}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0;color:#888;font-size:13px;">Status</td>
+            <td style="padding:8px 0;font-weight:600;font-size:13px;color:#065f46;">${escapeHtml(fromLabel)} → ${escapeHtml(toLabel)}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0;color:#888;font-size:13px;">Customer</td>
+            <td style="padding:8px 0;font-weight:600;font-size:13px;">${escapeHtml(data.fullName)}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0;color:#888;font-size:13px;">Phone</td>
+            <td style="padding:8px 0;font-weight:600;font-size:13px;">${escapeHtml(data.phone)}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0;color:#888;font-size:13px;">Email</td>
+            <td style="padding:8px 0;font-weight:600;font-size:13px;">${escapeHtml(data.email || "Not provided")}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0;color:#888;font-size:13px;">Changed by</td>
+            <td style="padding:8px 0;font-weight:600;font-size:13px;">${escapeHtml(actorLine)}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0;color:#888;font-size:13px;">Payment</td>
+            <td style="padding:8px 0;font-weight:600;font-size:13px;">${escapeHtml(formatPaymentType(data.paymentType))}</td>
+          </tr>
+          ${
+            data.courierName || data.trackingId
+              ? `<tr>
+            <td style="padding:8px 0;color:#888;font-size:13px;">Courier</td>
+            <td style="padding:8px 0;font-weight:600;font-size:13px;">${escapeHtml(data.courierName || "—")}${data.trackingId ? ` · ${escapeHtml(data.trackingId)}` : ""}</td>
+          </tr>`
+              : ""
+          }
+        </table>
+
+        <h3 style="font-size:14px;margin:16px 0 8px;color:#333;">Items</h3>
+        ${itemsTable(data.items)}
+
+        <div style="border-top:2px solid #065f46;margin-top:16px;padding-top:12px;text-align:right;font-size:18px;font-weight:700;color:#065f46;">
+          Total: ₹${data.totalAmount}
+        </div>
+
+        <p style="margin-top:20px;font-size:12px;color:#999;text-align:center;">
+          <a href="${BASE_URL}/admin" style="color:#065f46;">View in Admin Panel →</a>
+        </p>
+      </div>
+    </div>
+  `;
+
+  try {
+    await transporter.sendMail({
+      from: getFromAddress(),
+      to: adminEmails.join(", "),
+      subject: `📦 Order #${data.orderId.slice(0, 8).toUpperCase()}: ${fromLabel} → ${toLabel}`,
+      html,
+    });
+  } catch (error) {
+    console.error("Failed to send admin status update:", error);
+  }
+}
+
 const STATUS_EMAILS: Record<string, { title: string; message: string }> = {
   PENDING: {
     title: "Order Received",

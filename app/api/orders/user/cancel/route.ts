@@ -3,7 +3,7 @@ import { validateCsrfToken } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
 import { logActivity, checkLowStock } from "@/lib/activity";
-import { sendCustomerOrderStatusUpdate, resolveCustomerEmail, buildOrderEmailData } from "@/lib/email";
+import { sendAdminOrderStatusUpdate, sendCustomerOrderStatusUpdate, resolveCustomerEmail, buildOrderEmailData } from "@/lib/email";
 import { getRazorpay } from "@/lib/razorpay";
 
 export const runtime = "nodejs";
@@ -121,6 +121,19 @@ export async function POST(req: Request) {
         }
       });
     }
+
+    // Owners hear about customer cancellations too.
+    after(async () => {
+      try {
+        await sendAdminOrderStatusUpdate(
+          buildOrderEmailData({ ...updatedOrder, status: "CANCELLED" }),
+          order.status,
+          { name: order.user?.name ?? null, email: order.user?.email ?? order.email },
+        );
+      } catch (e) {
+        console.error("Admin cancellation email error:", e);
+      }
+    });
 
     return NextResponse.json(updatedOrder);
   } catch (error: any) {

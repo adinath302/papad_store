@@ -3,7 +3,7 @@ import { validateCsrfToken } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
 import { logActivity, checkLowStock } from "@/lib/activity";
 import { cookies } from "next/headers";
-import { sendCustomerOrderStatusUpdate, resolveCustomerEmail, buildOrderEmailData } from "@/lib/email";
+import { sendAdminOrderStatusUpdate, sendCustomerOrderStatusUpdate, resolveCustomerEmail, buildOrderEmailData } from "@/lib/email";
 import { getTrackingUrl } from "@/lib/tracking";
 
 export const runtime = "nodejs";
@@ -41,13 +41,17 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: `Invalid status. Must be one of: ${VALID_STATUSES.join(", ")}` }, { status: 400 });
     }
 
+    // Only orders whose status actually changes get an email, so re-running a
+    // bulk action does not spam customers and owners with duplicate mails.
+    const changed: { id: string; previousStatus: string }[] = [];
+
     await prisma.$transaction(async (tx) => {
       for (const orderId of orderIds) {
         const prevOrder = await tx.order.findUnique({
           where: { id: orderId },
           include: { orderitem: true },
         });
-        if (!prevOrder) continue;
+        if (!prevOrder || prevOrder.status === status) continue;
 
         await tx.order.update({
           where: { id: orderId },
@@ -62,35 +66,56 @@ export async function PATCH(req: Request) {
             });
           }
         }
+
+        changed.push({ id: orderId, previousStatus: prevOrder.status });
       }
     });
 
     for (const orderId of orderIds) {
+      if (!changed.some((change) => change.id === orderId)) continue;
       await logActivity(currentUser.id, "UPDATE_STATUS", "order", orderId, `Status changed to ${status}`);
     }
 
-    const updatedOrders = await prisma.order.findMany({
-      where: { id: { in: orderIds } },
-      include: {
-        orderitem: { include: { product: true } },
-        user: { select: { email: true } },
-      },
-    });
+    const updatedOrders = changed.length
+      ? await prisma.order.findMany({
+          where: { id: { in: changed.map((change) => change.id) } },
+          include: {
+            orderitem: { include: { product: true } },
+            user: { select: { email: true } },
+          },
+        })
+      : [];
 
-    after(async () => {
-      for (const order of updatedOrders) {
-        const customerEmail = resolveCustomerEmail(order.email, order.user?.email);
-        if (!customerEmail) continue;
-        try {
-          await sendCustomerOrderStatusUpdate(customerEmail, {
+    const previousStatusById = new Map(changed.map((change) => [change.id, change.previousStatus]));
+
+    if (updatedOrders.length > 0) {
+      after(async () => {
+        const tasks: Promise<unknown>[] = [];
+        for (const order of updatedOrders) {
+          const emailData = {
             ...buildOrderEmailData(order),
             trackingUrl: getTrackingUrl(order.courierName, order.trackingId),
-          });
-        } catch (e) {
-          console.error("Bulk status email error:", e);
+          };
+          const customerEmail = resolveCustomerEmail(order.email, order.user?.email);
+
+          if (customerEmail) {
+            tasks.push(
+              sendCustomerOrderStatusUpdate(customerEmail, emailData).catch((e) =>
+                console.error("Bulk status email error:", e),
+              ),
+            );
+          }
+          tasks.push(
+            sendAdminOrderStatusUpdate(
+              emailData,
+              previousStatusById.get(order.id) ?? null,
+              currentUser,
+            ).catch((e) => console.error("Bulk admin status email error:", e)),
+          );
         }
-      }
-    });
+        await Promise.allSettled(tasks);
+      });
+    }
 
     // Check low stock for affected products
     const affectedProducts = await prisma.orderitem.findMany({
@@ -102,7 +127,7 @@ export async function PATCH(req: Request) {
       await checkLowStock(productId);
     }
 
-    return NextResponse.json({ count: orderIds.length });
+    return NextResponse.json({ count: orderIds.length, changed: changed.length });
   } catch (error: any) {
     return NextResponse.json(
       { error: error?.message || "Failed to update orders" },

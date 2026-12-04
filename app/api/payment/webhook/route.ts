@@ -1,7 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
-import { sendCustomerOrderStatusUpdate, resolveCustomerEmail, buildOrderEmailData } from "@/lib/email";
+import { sendAdminOrderStatusUpdate, sendCustomerOrderStatusUpdate, resolveCustomerEmail, buildOrderEmailData } from "@/lib/email";
 
 export const runtime = "nodejs";
 
@@ -59,6 +59,21 @@ export async function POST(req: Request) {
             user: { select: { email: true } },
           },
         });
+        // A webhook-driven status change is still a status change: the owners
+        // are copied exactly like an admin-panel change.
+        if (order.status !== "CONFIRMED") {
+          after(async () => {
+            try {
+              await sendAdminOrderStatusUpdate(
+                buildOrderEmailData(updated),
+                order.status,
+                { email: "razorpay-webhook" },
+              );
+            } catch (e) {
+              console.error("Webhook admin status email error:", e);
+            }
+          });
+        }
         const customerEmail = resolveCustomerEmail(updated.email, updated.user?.email);
         if (customerEmail && order.status !== "CONFIRMED") {
           after(async () => {
@@ -116,6 +131,19 @@ export async function POST(req: Request) {
           return updated;
         });
 
+        if (failedOrder.status !== "CANCELLED") {
+          after(async () => {
+            try {
+              await sendAdminOrderStatusUpdate(
+                buildOrderEmailData(cancelled),
+                failedOrder.status,
+                { email: "razorpay-webhook" },
+              );
+            } catch (e) {
+              console.error("Webhook admin cancel email error:", e);
+            }
+          });
+        }
         const customerEmail = resolveCustomerEmail(cancelled.email, cancelled.user?.email);
         if (customerEmail && failedOrder.status !== "CANCELLED") {
           after(async () => {
