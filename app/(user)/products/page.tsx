@@ -1,19 +1,9 @@
-import { prisma } from "@/lib/prisma";
-import ProductList from "@/components/Products/ProductList";
-import FilterSidebar from "@/components/Products/FilterSidebar";
-import SearchBar from "@/components/Products/SearchBar";
-import SortSelect from "@/components/Products/SortSelect";
-import { serializeProducts } from "@/lib/serialize-product";
-import { attachReviewStats } from "@/lib/product-ratings";
-
-export const dynamic = "force-dynamic";
-
 const PER_PAGE = 12;
 
 export default async function ProductPage({
   searchParams,
 }: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined };
 }) {
   const params = await searchParams;
   const search =
@@ -52,83 +42,12 @@ export default async function ProductPage({
         include: { productvariant: true },
         skip: (page - 1) * PER_PAGE,
         take: PER_PAGE,
+        cacheQuery: true,
       }),
-      prisma.product.count({ where }),
+      prisma.product.count({ where, cacheQuery: true }),
     ]);
     products = serializeProducts(await attachReviewStats(rows));
     totalCount = count;
   } catch (error) {
     console.error("PRODUCTS PAGE ERROR:", error);
   }
-
-  const minPrice = (item: any) => {
-    const prices = (item.productvariant || [])
-      .map((v: any) => Number(v.price))
-      .filter((n: number) => Number.isFinite(n));
-    return prices.length ? Math.min(...prices) : 0;
-  };
-
-  if (sort === "price_asc") {
-    products.sort((a: any, b: any) => minPrice(a) - minPrice(b));
-  } else if (sort === "price_desc") {
-    products.sort((a: any, b: any) => minPrice(b) - minPrice(a));
-  }
-
-  return (
-    <main className="min-h-screen bg-[#fdfdfd] pt-24 pb-20">
-      <div className="max-w-[1400px] mx-auto px-4 md:px-6">
-        <div className="flex flex-col md:flex-row justify-between items-end gap-6 mb-12">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-serif text-zinc-900">
-              Our Collection
-            </h1>
-            <p className="text-zinc-500 text-sm mt-1">
-              {search
-                ? `Results for "${search}"`
-                : "Showing all authentic varieties"}
-            </p>
-          </div>
-          <div className="w-full md:w-96">
-            <SearchBar initialSearch={search} />
-          </div>
-        </div>
-
-        <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
-          <aside className="w-full lg:w-64 shrink-0">
-            <FilterSidebar
-              selectedCategory={category}
-              inStock={inStock}
-              search={search}
-              sort={sort}
-            />
-          </aside>
-
-          <div className="flex-1 min-w-0">
-            <div className="flex justify-between items-center mb-8 pb-4 border-b border-zinc-100 gap-3">
-              <span className="text-xs font-bold tracking-widest uppercase text-zinc-400">
-                {totalCount} Product{totalCount !== 1 ? "s" : ""} Found
-              </span>
-              <SortSelect
-                currentSort={sort}
-                search={search}
-                category={category}
-                inStock={inStock}
-              />
-            </div>
-
-            <ProductList
-              products={products}
-              totalCount={totalCount}
-              currentPage={page}
-              perPage={PER_PAGE}
-              search={search}
-              category={category}
-              sort={sort}
-              inStock={inStock}
-            />
-          </div>
-        </div>
-      </div>
-    </main>
-  );
-}

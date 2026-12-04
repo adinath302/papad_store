@@ -47,21 +47,20 @@ export default function ContactPage() {
   return (
     <div className="min-h-screen pt-28 pb-16 bg-[#faf8f5]">
       {/* Header */}
-      <div className="text-center px-6 mb-14">
-        <p className="text-xs font-bold tracking-[0.2em] uppercase text-emerald-700 mb-4 animate-fade-in">
+      <div className="text-center px-6 mb-8">
+        <p className="text-xs font-bold tracking-[0.2em] uppercase text-emerald-700 mb-4">
           Get in Touch
         </p>
-        <h1 className="text-4xl md:text-5xl font-serif text-stone-900 mb-4 animate-fade-in [animation-delay:80ms]">
-          We&apos;d love to hear from you
+        <h1 className="text-4xl md:text-5xl font-serif text-stone-900 mb-4">
+          We'd love to hear from you
         </h1>
-        <p className="text-stone-500 max-w-lg mx-auto text-sm leading-relaxed animate-fade-in [animation-delay:150ms]">
-          Whether you have a question about our papads, need help with an order,
-          or just want to say namaste — we&apos;re here for you.
+        <p className="text-stone-500 max-w-lg mx-auto text-sm leading-relaxed">
+          Whether you have a question about our papads, need help with an order, or just want to say namaste — we're here for you.
         </p>
       </div>
 
       {/* Contact Cards */}
-      <div className="max-w-5xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-5 mb-16">
+      <div className="max-w-5xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-4 mb-12">
         {contactDetails.map((item, i) => {
           const Icon =
             item.label === "Phone"
@@ -75,10 +74,9 @@ export default function ContactPage() {
               href={item.href}
               target={item.label === "Office" ? "_blank" : undefined}
               rel={item.label === "Office" ? "noopener noreferrer" : undefined}
-              className="group bg-white border border-stone-200 rounded-2xl p-6 hover:border-emerald-200 hover:shadow-md transition-all animate-fade-in"
-              style={{ animationDelay: `${i * 100}ms` }}
+              className="bg-white border border-stone-200 rounded-xl p-5 hover:border-emerald-200 hover:shadow-md transition-all"
             >
-              <div className="w-11 h-11 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-800 mb-4 group-hover:bg-emerald-800 group-hover:text-white transition-all">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-800 mb-4">
                 <Icon size={20} />
               </div>
               <h3 className="text-sm font-bold tracking-wider uppercase text-stone-500 mb-1">
@@ -94,34 +92,30 @@ export default function ContactPage() {
       </div>
 
       {/* Support Section */}
-      <div className="max-w-3xl mx-auto px-6 mb-16">
-        <div className="bg-gradient-to-br from-emerald-900 to-stone-900 rounded-3xl p-8 md:p-10 text-white text-center">
+      <div className="max-w-3xl mx-auto px-6 mb-12">
+        <div className="bg-gradient-to-br from-emerald-900 to-stone-900 rounded-3xl p-6 md:p-8 text-center text-white">
           <Headphones size={32} className="mx-auto mb-4 text-amber-400" />
           <h2 className="text-2xl font-serif mb-2">Need help right now?</h2>
           <p className="text-stone-300 text-sm max-w-md mx-auto mb-6">
-            Call or WhatsApp us — we personally handle every inquiry. No bots,
-            no waiting.
+            Call or WhatsApp us — we personally handle every inquiry. No bots, no waiting.
           </p>
           <a
             href="tel:+917822901803"
             className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-stone-900 font-bold py-3.5 px-8 rounded-full transition-all text-sm tracking-wide"
           >
-            <Phone size={16} />
-            +91 78229 01803
+            <Phone size={16} />+91 78229 01803
           </a>
         </div>
       </div>
 
       {/* FAQ */}
       <div className="max-w-3xl mx-auto px-6">
-        <h2 className="text-2xl font-serif text-stone-900 text-center mb-8">
-          Frequently Asked Questions
-        </h2>
-        <div className="space-y-4">
+        <h2 className="text-2xl font-serif text-stone-900 text-center mb-6">Frequently Asked Questions</h2>
+        <div className="space-y-3">
           {faqs.map((faq) => (
             <details
               key={faq.q}
-              className="group bg-white border border-stone-200 rounded-xl overflow-hidden"
+              className="bg-white border border-stone-200 rounded-xl overflow-hidden"
             >
               <summary className="px-6 py-4 font-semibold text-stone-800 text-sm cursor-pointer hover:bg-stone-50 transition-colors list-none flex items-center justify-between gap-4">
                 {faq.q}
@@ -148,7 +142,7 @@ export default function ContactPage() {
       </div>
 
       {/* Back to shop */}
-      <div className="text-center mt-12">
+      <div className="text-center mt-10">
         <Link
           href="/products"
           className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-800 hover:text-emerald-700 transition-colors"
