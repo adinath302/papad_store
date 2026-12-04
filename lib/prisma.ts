@@ -24,6 +24,23 @@ function getClient(): PrismaClient {
   return globalForPrisma.prisma;
 }
 
+/**
+ * Drop the cached client so the next query opens a fresh connection pool.
+ * A pooled connection can go stale (database restart, idle timeout, or the
+ * generated client being replaced underneath a long-running dev server);
+ * without this, every later request keeps reusing the dead pool.
+ */
+export async function resetPrismaClient() {
+  const client = globalForPrisma.prisma;
+  globalForPrisma.prisma = undefined;
+  if (!client) return;
+  try {
+    await client.$disconnect();
+  } catch {
+    // The pool is already broken; there is nothing left to clean up.
+  }
+}
+
 export const prisma = new Proxy({} as PrismaClient, {
   get(_target, prop) {
     const client = getClient();

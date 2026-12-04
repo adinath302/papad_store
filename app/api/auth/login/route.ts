@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { prisma, resetPrismaClient } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -7,6 +7,32 @@ import { normalizeEmail, setAuthCookies } from "@/lib/auth-cookies";
 import { isOwner } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
+
+// Errors that mean "the connection is gone", not "the query is wrong".
+const CONNECTION_ERROR =
+  /ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EPIPE|Connection lost|server closed the connection|Can't connect|connect ECONN|pool.*timeout|Timed out fetching a new connection|Prisma Client could not|did not initialize yet/i;
+
+function isConnectionError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return CONNECTION_ERROR.test(message);
+}
+
+/**
+ * Look the account up, reconnecting once if the pooled connection has gone
+ * stale. Without the retry a dead pool keeps failing every sign-in until the
+ * server is restarted, which reads to the user as "sign-in is temporarily
+ * unavailable" that never clears.
+ */
+async function findUserByEmail(email: string) {
+  try {
+    return await prisma.user.findUnique({ where: { email } });
+  } catch (error) {
+    if (!isConnectionError(error)) throw error;
+    console.warn("LOGIN RETRY: rebuilding database connection", error);
+    await resetPrismaClient();
+    return prisma.user.findUnique({ where: { email } });
+  }
+}
 
 export async function POST(req: Request) {
   try {
@@ -31,9 +57,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email },
-    });
+    const user = await findUserByEmail(email);
 
     if (!user?.password) {
       return NextResponse.json(
@@ -90,9 +114,7 @@ export async function POST(req: Request) {
     // the user is never left with a dead-end "Login failed".
     const message = error instanceof Error ? error.message : String(error);
     const databaseUnavailable =
-      /DATABASE_URL|connect|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|access denied|Prisma/i.test(
-        message,
-      );
+      /DATABASE_URL|access denied/i.test(message) || isConnectionError(error);
 
     return NextResponse.json(
       {
