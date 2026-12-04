@@ -313,8 +313,13 @@ export async function POST(req: Request) {
     return Response.json(updatedOrder);
   } catch (error: any) {
     console.error("CHECKOUT ERROR:", error);
-    const message = error?.message || "Checkout failed";
-    const status = message.includes("Insufficient stock") ? 409 : 500;
-    return Response.json({ error: message }, { status });
+    const message = String(error?.message || "");
+    if (message.includes("Insufficient stock")) {
+      return Response.json({ error: message }, { status: 409 });
+    }
+    return Response.json(
+      { error: "Checkout failed. Please try again." },
+      { status: 500 },
+    );
   }
 }

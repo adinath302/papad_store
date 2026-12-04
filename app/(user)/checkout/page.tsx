@@ -221,101 +221,136 @@ export default function CheckoutPage() {
   };
 
   const handleRazorpayPayment = useCallback(async () => {
-    const body: any = { state: form.state, items: items.map((item) => ({
-      productId: item.product.id,
-      variantId: item.variantId || null,
-      quantity: item.quantity,
-    })) };
-    if (appliedCoupon) body.couponCode = appliedCoupon.code;
+    try {
+      const body: any = {
+        state: form.state,
+        items: items.map((item) => ({
+          productId: item.product.id,
+          variantId: item.variantId || null,
+          quantity: item.quantity,
+        })),
+      };
+      if (appliedCoupon) body.couponCode = appliedCoupon.code;
 
-    const initRes = await fetchCsrf("/api/payment/init", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const initData = await initRes.json();
-
-    if (initData.error) {
-      toast(initData.error, "error");
-      setPlacing(false);
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => {
-      const options = {
-        key: initData.key,
-        amount: initData.amount,
-        currency: initData.currency,
-        name: "The Papad Co.",
-        description: `Order for ${form.fullName}`,
-        order_id: initData.razorpayOrderId,
-          handler: async function (response: any) {
-            const checkoutBody: any = {
-              ...form,
-              razorpayOrderId: response.razorpay_order_id,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
-            };
-            if (appliedCoupon) {
-              checkoutBody.couponCode = appliedCoupon.code;
-            }
-      checkoutBody.items = items.map((item) => ({
-        productId: item.product.id,
-        variantId: item.variantId || null,
-        quantity: item.quantity,
-      }));
-
-      const checkoutRes = await fetchCsrf("/api/checkout", {
+      const initRes = await fetchCsrf("/api/payment/init", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(checkoutBody),
+        body: JSON.stringify(body),
       });
+      const initData = await initRes.json();
 
-      const checkoutData = await checkoutRes.json();
-
-      if (checkoutData.error) {
-        toast(checkoutData.error, "error");
+      if (!initRes.ok || initData.error) {
+        toast(initData.error || "Could not start payment", "error");
         setPlacing(false);
         return;
       }
 
-      if (form.saveAddress && !isGuest) {
-        await fetchCsrf("/api/address", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(form),
-        });
-      }
-
-      clearGuestCart();
-      router.push(`/order-confirmation?id=${checkoutData.id}`);
-    },
-    modal: {
-      ondismiss: function () {
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onerror = () => {
+        toast(
+          "Could not load the payment gateway. Check your connection and try again.",
+          "error",
+        );
         setPlacing(false);
-      },
-    },
-    prefill: {
-      name: form.fullName,
-      email: form.email,
-      contact: form.phone,
-    },
-    theme: {
-      color: "#065f46",
-    },
-  };
+      };
+      script.onload = () => {
+        try {
+          const options = {
+            key: initData.key,
+            amount: initData.amount,
+            currency: initData.currency,
+            name: "The Papad Co.",
+            description: `Order for ${form.fullName}`,
+            order_id: initData.razorpayOrderId,
+            handler: async function (response: any) {
+              try {
+                const checkoutBody: any = {
+                  ...form,
+                  razorpayOrderId: response.razorpay_order_id,
+                  razorpayPaymentId: response.razorpay_payment_id,
+                  razorpaySignature: response.razorpay_signature,
+                };
+                if (appliedCoupon) {
+                  checkoutBody.couponCode = appliedCoupon.code;
+                }
+                checkoutBody.items = items.map((item) => ({
+                  productId: item.product.id,
+                  variantId: item.variantId || null,
+                  quantity: item.quantity,
+                }));
 
-  const rzp = new (window as any).Razorpay(options);
-  rzp.on("payment.failed", function () {
-    toast("Payment failed. Please try again.", "error");
-    setPlacing(false);
-  });
-  rzp.open();
-};
-document.body.appendChild(script);
-}, [form, router, items, appliedCoupon, isGuest]);
+                const checkoutRes = await fetchCsrf("/api/checkout", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(checkoutBody),
+                });
+
+                const checkoutData = await checkoutRes.json();
+
+                if (!checkoutRes.ok || checkoutData.error) {
+                  toast(
+                    checkoutData.error ||
+                      "We could not confirm your order. Please check your orders before paying again.",
+                    "error",
+                  );
+                  setPlacing(false);
+                  return;
+                }
+
+                if (form.saveAddress && !isGuest) {
+                  await fetchCsrf("/api/address", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(form),
+                  }).catch(() => {});
+                }
+
+                clearGuestCart();
+                router.push(`/order-confirmation?id=${checkoutData.id}`);
+              } catch {
+                toast(
+                  "Payment received, but your order could not be confirmed. Please check your orders before paying again.",
+                  "error",
+                );
+                setPlacing(false);
+              }
+            },
+            modal: {
+              ondismiss: function () {
+                setPlacing(false);
+              },
+            },
+            prefill: {
+              name: form.fullName,
+              email: form.email,
+              contact: form.phone,
+            },
+            theme: {
+              color: "#065f46",
+            },
+          };
+
+          const rzp = new (window as any).Razorpay(options);
+          rzp.on("payment.failed", function () {
+            toast("Payment failed. Please try again.", "error");
+            setPlacing(false);
+          });
+          rzp.open();
+        } catch {
+          toast("Could not open the payment window. Please try again.", "error");
+          setPlacing(false);
+        }
+      };
+      document.body.appendChild(script);
+    } catch {
+      toast(
+        "Something went wrong while starting the payment. Please try again.",
+        "error",
+      );
+      setPlacing(false);
+    }
+  }, [form, router, items, appliedCoupon, isGuest, toast]);
 
   const handleSubmit = async () => {
     const errors = new Set<string>();

@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     return Response.json(item);
   } catch (error: any) {
     console.error("CART POST ERROR:", error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: "Failed to add item to cart" }, { status: 500 });
   }
 }
 
@@ -76,7 +76,7 @@ export async function GET() {
     return Response.json(items);
   } catch (error: any) {
     console.error("CART GET ERROR:", error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: "Failed to load cart" }, { status: 500 });
   }
 }
 
@@ -108,8 +108,8 @@ export async function DELETE(req: Request) {
     await prisma.cartitem.delete({ where: { id } });
     return Response.json({ message: "Deleted successfully" });
   } catch (error: any) {
-    console.error("DELETE ERROR:", error.message);
-    return Response.json({ error: error.message }, { status: 500 });
+    console.error("DELETE ERROR:", error);
+    return Response.json({ error: "Failed to remove cart item" }, { status: 500 });
   }
 }
 
@@ -155,7 +155,7 @@ export async function PATCH(req: Request) {
 
     return Response.json(updated);
   } catch (error: any) {
-    console.error("PATCH ERROR:", error.message);
-    return Response.json({ error: error.message }, { status: 500 });
+    console.error("PATCH ERROR:", error);
+    return Response.json({ error: "Failed to update cart item" }, { status: 500 });
   }
 }

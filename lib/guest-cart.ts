@@ -44,9 +44,14 @@ export function addToGuestCart(item: GuestCartItem) {
 }
 
 export function removeFromGuestCart(productId: string, variantId?: string) {
+  const targetVariant = variantId ?? "";
   setGuestCart(
     getGuestCart().filter(
-      (i) => !(i.productId === productId && i.variantId === variantId),
+      (i) =>
+        !(
+          i.productId === productId &&
+          (i.variantId ?? "") === targetVariant
+        ),
     ),
   );
 }
@@ -57,8 +62,11 @@ export function updateGuestCartQuantity(
   variantId?: string,
 ) {
   const cart = getGuestCart();
+  const targetVariant = variantId ?? "";
   const item = cart.find(
-    (i) => i.productId === productId && i.variantId === variantId,
+    (i) =>
+      i.productId === productId &&
+      (i.variantId ?? "") === targetVariant,
   );
   if (item) {
     if (quantity <= 0) {

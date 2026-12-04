@@ -38,7 +38,11 @@ export async function GET() {
 
     return NextResponse.json({ admins });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("ADMIN USERS GET ERROR:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch admins" },
+      { status: 500 },
+    );
   }
 }
 
@@ -55,6 +59,13 @@ export async function POST(req: NextRequest) {
     }
     if (currentUser.role !== "ADMIN" || !isOwner(currentUser.email)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    // Only the owner may grant admin access; admins cannot escalate others.
+    if (!isOwner(currentUser.email)) {
+      return NextResponse.json(
+        { error: "Forbidden: only the owner can promote admins" },
+        { status: 403 },
+      );
     }
 
     const body = await req.json();
@@ -89,6 +100,10 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ admin: updated });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("ADMIN USERS POST ERROR:", error);
+    return NextResponse.json(
+      { error: "Failed to update admin" },
+      { status: 500 },
+    );
   }
 }

@@ -54,7 +54,11 @@ export async function PATCH(
 
     return NextResponse.json({ admin: updated });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("ADMIN USER PATCH ERROR:", error);
+    return NextResponse.json(
+      { error: "Failed to update admin" },
+      { status: 500 },
+    );
   }
 }
 
@@ -96,6 +100,10 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("ADMIN USER DELETE ERROR:", error);
+    return NextResponse.json(
+      { error: "Failed to remove admin" },
+      { status: 500 },
+    );
   }
 }

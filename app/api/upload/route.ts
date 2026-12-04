@@ -58,11 +58,14 @@ export async function POST(req: Request) {
 
       const urls: string[] = [];
       for (const file of files) {
-        if (!ALLOWED_TYPES.has(file.type) && !file.type.startsWith("image/")) {
-          return Response.json({ error: "Please select an image file" }, { status: 400 });
+        if (!ALLOWED_TYPES.has(file.type)) {
+          return Response.json(
+            { error: "Please select a JPEG, PNG, WebP, GIF or AVIF image" },
+            { status: 400 },
+          );
         }
         if (file.size > MAX_FILE_BYTES) {
-          return Response.json({ error: "Image must be under 8MB" }, { status: 400 });
+          return Response.json({ error: "Image must be under 4MB" }, { status: 400 });
         }
         const buffer = Buffer.from(await file.arrayBuffer());
         urls.push(await uploadBuffer(buffer, file.type || "image/jpeg"));
@@ -80,16 +83,28 @@ export async function POST(req: Request) {
       return Response.json({ error: "Image missing" }, { status: 400 });
     }
 
+    const match =
+      typeof image === "string"
+        ? /^data:(image\/(?:jpeg|png|webp|gif|avif));base64,([A-Za-z0-9+/=]+)$/.exec(image)
+        : null;
+    if (!match) {
+      return Response.json(
+        { error: "Invalid image data. Please upload a JPEG, PNG, WebP, GIF or AVIF image." },
+        { status: 400 },
+      );
+    }
+    const approxBytes = Math.floor((match[2].length * 3) / 4);
+    if (approxBytes > MAX_FILE_BYTES) {
+      return Response.json({ error: "Image must be under 4MB" }, { status: 400 });
+    }
+
     const result = await getCloudinary().uploader.upload(image, {
       folder: "papad_store",
     });
 
     return Response.json({ image: result.secure_url });
   } catch (error: any) {
-    console.error(error);
-    return Response.json(
-      { error: error.message || "Upload failed" },
-      { status: 500 },
-    );
+    console.error("UPLOAD ERROR:", error);
+    return Response.json({ error: "Upload failed" }, { status: 500 });
   }
 }

@@ -10,6 +10,7 @@ import BestsellerReviews from "@/components/Home/BestsellerReviews";
 import ProductCard from "@/components/Products/ProductCard";
 import Link from "next/link";
 import { getFeaturedReviews } from "@/lib/featured-reviews";
+import SectionErrorBoundary from "@/components/Errors/SectionErrorBoundary";
 
 export const revalidate = 60;
 
@@ -70,12 +71,18 @@ export default async function Home() {
       </div>
 
       <section className="w-full">
-        <HeroCarousel />
+        <SectionErrorBoundary title="Featured products">
+          <HeroCarousel />
+        </SectionErrorBoundary>
       </section>
 
-      <TrustMarquee customerCount={happyCustomers > 0 ? happyCustomers : undefined} />
+      <SectionErrorBoundary title="Trust badges">
+        <TrustMarquee customerCount={happyCustomers > 0 ? happyCustomers : undefined} />
+      </SectionErrorBoundary>
 
-      <HeritageSection />
+      <SectionErrorBoundary title="Our heritage">
+        <HeritageSection />
+      </SectionErrorBoundary>
 
       <section className="relative z-10 bg-white py-16 md:py-24">
         <div className="mx-auto max-w-7xl px-4 md:px-8">
@@ -100,11 +107,13 @@ export default async function Home() {
           </div>
 
           {products.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-              {products.map((product: any) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
+            <SectionErrorBoundary title="Bestsellers">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                {products.map((product: any) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+            </SectionErrorBoundary>
           ) : (
             <div className="text-center py-20 bg-[#faf8f5] rounded-3xl border border-dashed border-stone-300">
               <p className="text-stone-500 italic">
@@ -113,19 +122,27 @@ export default async function Home() {
             </div>
           )}
 
-          <BestsellerReviews reviews={featuredReviews.slice(0, 3)} />
+          <SectionErrorBoundary title="Customer reviews">
+            <BestsellerReviews reviews={featuredReviews.slice(0, 3)} />
+          </SectionErrorBoundary>
         </div>
       </section>
 
-      <TrustMetrics
-        ordersDelivered={ordersDelivered}
-        happyCustomers={happyCustomers}
-        productsMade={productsMade}
-      />
+      <SectionErrorBoundary title="Store milestones">
+        <TrustMetrics
+          ordersDelivered={ordersDelivered}
+          happyCustomers={happyCustomers}
+          productsMade={productsMade}
+        />
+      </SectionErrorBoundary>
 
-      <ReviewsSection reviews={featuredReviews} />
+      <SectionErrorBoundary title="Reviews">
+        <ReviewsSection reviews={featuredReviews} />
+      </SectionErrorBoundary>
 
-      <FAQSection />
+      <SectionErrorBoundary title="FAQ">
+        <FAQSection />
+      </SectionErrorBoundary>
     </main>
   );
 }

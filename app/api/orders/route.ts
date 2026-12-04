@@ -84,8 +84,9 @@ export async function GET(req: Request) {
       totalPages: Math.ceil(totalCount / limit),
     });
   } catch (error: any) {
+    console.error("ORDERS GET ERROR:", error);
     return NextResponse.json(
-      { error: error?.message || "Failed to fetch orders" },
+      { error: "Failed to fetch orders" },
       { status: 500 },
     );
   }
@@ -201,8 +202,9 @@ export async function PATCH(req: Request) {
 
     return NextResponse.json(order);
   } catch (error: any) {
+    console.error("ORDERS PATCH ERROR:", error);
     return NextResponse.json(
-      { error: error?.message || "Failed to update order" },
+      { error: "Failed to update order" },
       { status: 500 },
     );
   }
