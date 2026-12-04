@@ -42,7 +42,16 @@ export async function POST(req: Request) {
       );
     }
 
-    const isValid = await bcrypt.compare(password, user.password);
+    // A malformed hash on an old row must read as a bad password, not crash
+    // the request into a generic "Login failed".
+    let isValid = false;
+    try {
+      isValid = await bcrypt.compare(password, user.password);
+    } catch (error) {
+      console.error("LOGIN HASH ERROR:", error);
+      isValid = false;
+    }
+
     if (!isValid) {
       return NextResponse.json(
         { error: "Invalid credentials" },
@@ -77,6 +86,21 @@ export async function POST(req: Request) {
     return res;
   } catch (error) {
     console.error("LOGIN ERROR:", error);
-    return NextResponse.json({ error: "Login failed" }, { status: 500 });
+    // Tell a database/configuration outage apart from an unexpected failure so
+    // the user is never left with a dead-end "Login failed".
+    const message = error instanceof Error ? error.message : String(error);
+    const databaseUnavailable =
+      /DATABASE_URL|connect|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|access denied|Prisma/i.test(
+        message,
+      );
+
+    return NextResponse.json(
+      {
+        error: databaseUnavailable
+          ? "Sign-in is temporarily unavailable because the account database could not be reached. Please try again in a moment."
+          : "Sign-in failed. Please try again.",
+      },
+      { status: databaseUnavailable ? 503 : 500 },
+    );
   }
 }
