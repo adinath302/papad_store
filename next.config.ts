@@ -1,12 +1,19 @@
 import type { NextConfig } from "next";
 
+// Next.js dev builds evaluate modules at runtime, so 'unsafe-eval' is needed
+// only while developing. Production must not allow it.
+const scriptSrc =
+  process.env.NODE_ENV === "production"
+    ? "script-src 'self' 'unsafe-inline' https://api.razorpay.com https://checkout.razorpay.com"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://api.razorpay.com https://checkout.razorpay.com";
+
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://api.razorpay.com https://checkout.razorpay.com",
+  scriptSrc,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://res.cloudinary.com https://*.razorpay.com",
   "font-src 'self'",
-  "connect-src 'self' https://res.cloudinary.com https://api.cloudinary.com https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com https://kjiqyjmnmmqjrkrkwimf.supabase.co",
+  "connect-src 'self' https://res.cloudinary.com https://api.cloudinary.com https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com",
   "frame-src https://api.razorpay.com https://checkout.razorpay.com",
   "base-uri 'self'",
 ].join("; ");

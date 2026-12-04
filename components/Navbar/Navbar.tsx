@@ -37,32 +37,35 @@ const Navbar = ({ onCartToggle }: { onCartToggle?: () => void }) => {
 
   useEffect(() => {
     const loggedIn = getCookie("isLoggedIn") === "true";
-    setIsLoggedIn(loggedIn);
 
-    const cached = sessionStorage.getItem("nav_auth");
-    if (cached) {
-      try {
-        const data = JSON.parse(cached);
-        if (data.isAdmin) setIsAdmin(true);
-      } catch {}
+    // Logged out: the defaults (no admin link, Sign In button) are already the
+    // correct render, so the only work is dropping any cached admin flag from a
+    // previous session instead of trusting it.
+    if (!loggedIn) {
+      sessionStorage.removeItem("nav_auth");
+      return;
     }
-    if (loggedIn) {
-      const controller = new AbortController();
-      fetch("/api/auth/me", { signal: controller.signal })
-        .then((r) => r.json())
-        .then((data) => {
-          const isAdminUser =
-            data.user?.isAdmin === true || data.user?.isOwner === true;
-          setIsAdmin(isAdminUser);
-          setIsLoggedIn(true);
+
+    const controller = new AbortController();
+    fetch("/api/auth/me", { signal: controller.signal })
+      .then((r) => r.json())
+      .then((data) => {
+        const isAdminUser =
+          data.user?.isAdmin === true || data.user?.isOwner === true;
+        const stillLoggedIn = Boolean(data.user);
+        setIsAdmin(stillLoggedIn && isAdminUser);
+        setIsLoggedIn(stillLoggedIn);
+        if (stillLoggedIn) {
           sessionStorage.setItem(
             "nav_auth",
             JSON.stringify({ isAdmin: isAdminUser }),
           );
-        })
-        .catch(() => {});
-      return () => controller.abort();
-    }
+        } else {
+          sessionStorage.removeItem("nav_auth");
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
   }, []);
 
   const navLinks = [

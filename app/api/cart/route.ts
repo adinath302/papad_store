@@ -23,6 +23,37 @@ export async function POST(req: Request) {
       return Response.json({ error: "Invalid quantity" }, { status: 400 });
     }
 
+    if (typeof productId !== "string" || !productId) {
+      return Response.json({ error: "Invalid product" }, { status: 400 });
+    }
+
+    if (variantId != null && typeof variantId !== "string") {
+      return Response.json({ error: "Invalid variant" }, { status: 400 });
+    }
+
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+      select: {
+        id: true,
+        stock: true,
+        productvariant: { select: { id: true } },
+      },
+    });
+
+    if (!product) {
+      return Response.json({ error: "Product not found" }, { status: 404 });
+    }
+
+    if (
+      variantId &&
+      !product.productvariant.some((variant) => variant.id === variantId)
+    ) {
+      return Response.json(
+        { error: "Selected variant is not available for this product" },
+        { status: 400 },
+      );
+    }
+
     const existingItem = await prisma.cartitem.findFirst({
       where: {
         userId,
@@ -31,10 +62,24 @@ export async function POST(req: Request) {
       },
     });
 
+    const requestedQuantity = (existingItem?.quantity ?? 0) + quantity;
+
+    if (product.stock != null && requestedQuantity > product.stock) {
+      return Response.json(
+        {
+          error:
+            product.stock > 0
+              ? `Only ${product.stock} left in stock`
+              : "This product is out of stock",
+        },
+        { status: 409 },
+      );
+    }
+
     if (existingItem) {
       const updatedItem = await prisma.cartitem.update({
         where: { id: existingItem.id },
-        data: { quantity: existingItem.quantity + quantity },
+        data: { quantity: requestedQuantity },
       });
       return Response.json(updatedItem);
     }
@@ -126,7 +171,10 @@ export async function PATCH(req: Request) {
     const cookieStore = await cookies();
     const userId = cookieStore.get("userId")?.value;
 
-    const item = await prisma.cartitem.findUnique({ where: { id } });
+    const item = await prisma.cartitem.findUnique({
+      where: { id },
+      include: { product: { select: { stock: true } } },
+    });
 
     if (!item) {
       return Response.json({ error: "Item not found" }, { status: 404 });
@@ -146,6 +194,20 @@ export async function PATCH(req: Request) {
     if (newQuantity <= 0) {
       await prisma.cartitem.deleteMany({ where: { id } });
       return Response.json({ message: "Item removed" });
+    }
+
+    const availableStock = item.product?.stock ?? null;
+
+    if (availableStock != null && newQuantity > availableStock) {
+      return Response.json(
+        {
+          error:
+            availableStock > 0
+              ? `Only ${availableStock} left in stock`
+              : "This product is out of stock",
+        },
+        { status: 409 },
+      );
     }
 
     const updated = await prisma.cartitem.update({
