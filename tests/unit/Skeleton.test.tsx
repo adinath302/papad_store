@@ -45,8 +45,8 @@ describe("Skeleton components", () => {
 
   it("SkeletonCart renders three rows", () => {
     const { container } = render(<SkeletonCart />);
-    // 3 rows x (image + 3 text shimmers)
-    expect(shimmerCount(container)).toBe(12);
+    // 3 rows x (image + 3 text shimmers + action shimmer), plus the heading
+    expect(shimmerCount(container)).toBe(16);
   });
 
   it("SkeletonButton applies its extra classes", () => {

@@ -17,11 +17,12 @@ async function getCurrentUser() {
 
 export async function GET() {
   try {
-    const products = await prisma.product.findMany({
+        const products = await prisma.product.findMany({
       include: {
         productvariant: true,
+        productimage: { orderBy: { sortOrder: "asc" } },
       },
-    })
+    })
     return NextResponse.json(products, {
       headers: {
         "Cache-Control": "private, no-store",

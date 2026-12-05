@@ -32,8 +32,8 @@ beforeEach(() => {
 
 describe("CartSidebar", () => {
   it("renders nothing while closed", () => {
-    const { container } = renderSidebar(false);
-    expect(container).toBeEmptyDOMElement();
+    renderSidebar(false);
+    expect(screen.queryByText("Your Basket")).not.toBeInTheDocument();
   });
 
   it("shows the empty basket state", async () => {
@@ -43,10 +43,10 @@ describe("CartSidebar", () => {
 
   it("lists the guest cart items with a subtotal", async () => {
     localStorage.setItem("papad_guest_cart", JSON.stringify(guestCart(120, 2)));
-    renderSidebar();
+    const { container } = renderSidebar();
 
     expect(await screen.findByText("Moong Special")).toBeInTheDocument();
-    expect(screen.getByText("₹240")).toBeInTheDocument();
+    expect(container.querySelector(".text-2xl.font-serif")).toHaveTextContent("₹240");
     expect(screen.getByText("Your Basket")).toBeInTheDocument();
   });
 

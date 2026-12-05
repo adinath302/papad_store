@@ -101,6 +101,9 @@ export default function Footer() {
 
           <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4 text-[10px] tracking-[0.15em] uppercase font-semibold text-stone-500 text-center md:text-left">
             <p>© {currentYear} Shivshambho. All rights reserved.</p>
+            <p className="text-stone-400 normal-case tracking-normal text-xs font-medium">
+              Developed by <span className="text-amber-400 font-semibold">Adinath Gaware</span> — Software Developer
+            </p>
             <div className="flex gap-6">
               <Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
               <Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link>

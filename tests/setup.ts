@@ -18,15 +18,15 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
+  if (typeof window !== "undefined") cleanup();
   vi.unstubAllGlobals();
   vi.clearAllTimers();
-  localStorage.clear();
-  sessionStorage.clear();
+  if (typeof localStorage !== "undefined") localStorage.clear();
+  if (typeof sessionStorage !== "undefined") sessionStorage.clear();
 });
 
 // jsdom gaps used by the components under test.
-if (!window.matchMedia) {
+if (typeof window !== "undefined" && !window.matchMedia) {
   window.matchMedia = ((query: string) => ({
     matches: false,
     media: query,
@@ -39,7 +39,7 @@ if (!window.matchMedia) {
   })) as unknown as typeof window.matchMedia;
 }
 
-if (!("IntersectionObserver" in window)) {
+if (typeof window !== "undefined" && !("IntersectionObserver" in window)) {
   class IO {
     observe() {}
     unobserve() {}
@@ -54,7 +54,7 @@ if (!("IntersectionObserver" in window)) {
   vi.stubGlobal("IntersectionObserver", IO);
 }
 
-if (!("ResizeObserver" in window)) {
+if (typeof window !== "undefined" && !("ResizeObserver" in window)) {
   class RO {
     observe() {}
     unobserve() {}
@@ -64,7 +64,8 @@ if (!("ResizeObserver" in window)) {
 }
 
 // jsdom does not implement media playback or printing.
-Object.defineProperty(window.HTMLMediaElement.prototype, "play", {
+if (typeof window !== "undefined") {
+  Object.defineProperty(window.HTMLMediaElement.prototype, "play", {
   configurable: true,
   value: vi.fn().mockResolvedValue(undefined),
 });
@@ -72,3 +73,4 @@ Object.defineProperty(window, "print", {
   configurable: true,
   value: vi.fn(),
 });
+}

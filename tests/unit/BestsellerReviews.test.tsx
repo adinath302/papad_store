@@ -37,7 +37,7 @@ describe("BestsellerReviews", () => {
     expect(screen.getByText(/Perfect crunch/)).toBeInTheDocument();
     expect(screen.getByText("Asha")).toBeInTheDocument();
     expect(screen.getByText("on Moong Special")).toBeInTheDocument();
-    expect(screen.getByText("Nicely spiced")).toBeInTheDocument();
+    expect(screen.getByText(/Nicely spiced/)).toBeInTheDocument();
   });
 
   it("renders five stars per review, filling the rated ones", () => {

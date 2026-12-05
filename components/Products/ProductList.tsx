@@ -42,9 +42,7 @@ export default function ProductList({
         .catch(() => {});
     } else {
       const ids = getGuestWishlist();
-      queueMicrotask(() => {
-        if (!cancelled) setWishlistedIds(ids);
-      });
+      if (!cancelled) setWishlistedIds(ids);
     }
     return () => {
       cancelled = true;

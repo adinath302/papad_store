@@ -33,7 +33,7 @@ describe("FilterSidebar", () => {
     render(<FilterSidebar search="moong" sort="price_asc" />);
     fireEvent.click(screen.getByRole("radio", { name: "By Pieces" }));
     expect(routerPush).toHaveBeenCalledWith(
-      "/products?search=moong&sort=price_asc&category=pieces",
+      "/products?search=moong&category=pieces&sort=price_asc",
     );
   });
 

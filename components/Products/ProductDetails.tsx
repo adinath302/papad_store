@@ -279,6 +279,7 @@ export default function ProductDetails({
             <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
               <div className="flex items-center self-start bg-white border border-stone-200 rounded-xl">
                 <button
+                  aria-label="Decrease quantity"
                   onClick={() =>
                     setQuantity((prev) => (prev > 1 ? prev - 1 : 1))
                   }
@@ -290,6 +291,7 @@ export default function ProductDetails({
                   {quantity}
                 </span>
                 <button
+                  aria-label="Increase quantity"
                   onClick={() => setQuantity((prev) => prev + 1)}
                   className="p-3 hover:bg-stone-50 rounded-xl transition-colors text-stone-500"
                 >
@@ -395,7 +397,9 @@ function RelatedProductCard({ product }: { product: any }) {
         <Image
           src={
             product.image ||
-            getImage("product_fallback")
+            (Array.isArray(product.productimage) && product.productimage.length > 0
+              ? product.productimage[0].url
+              : getImage("product_fallback"))
           }
           alt={product.name}
           fill

@@ -23,7 +23,10 @@ function extractAddress(line) {
 }
 
 function decodeEncodedWords(value) {
-  return value.replace(/=\?([^?]+)\?([BbQq])\?([^?]*)\?=/g, (_all, charset, encoding, text) => {
+  // RFC 2047: linear whitespace between adjacent encoded-words is not part of
+  // the decoded text, so drop it before decoding.
+  const collapsed = value.replace(/\?=\s+(?==\?)/g, "?=");
+  return collapsed.replace(/=\?([^?]+)\?([BbQq])\?([^?]*)\?=/g, (_all, charset, encoding, text) => {
     try {
       if (encoding.toUpperCase() === "B") {
         return Buffer.from(text, "base64").toString("utf8");

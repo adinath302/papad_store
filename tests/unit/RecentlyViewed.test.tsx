@@ -18,6 +18,14 @@ const serverPayload = [
       productvariant: [{ price: 300 }, { price: 250 }],
     },
   },
+  {
+    product: {
+      id: "p10",
+      name: "Server Product Two",
+      image: null,
+      productvariant: [{ price: 100 }],
+    },
+  },
 ];
 
 beforeEach(() => {
@@ -58,7 +66,10 @@ describe("RecentlyViewed", () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => {
+      vi.fn(async (url: string) => {
+        if (String(url).includes("/api/csrf")) {
+          return new Response(JSON.stringify({ token: "test-csrf" }), { status: 200 });
+        }
         return new Response(JSON.stringify(serverPayload), { status: 200 });
       }),
     );

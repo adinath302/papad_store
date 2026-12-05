@@ -103,14 +103,22 @@ describe("CartItem", () => {
   });
 
   it("patches the server cart for signed-in items", async () => {
-    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).includes("/api/csrf")) {
+        return new Response(JSON.stringify({ token: "test-csrf" }), { status: 200 });
+      }
+      return new Response("{}", { status: 200 });
+    });
     vi.stubGlobal("fetch", fetchMock);
     renderItem(serverItem);
 
     fireEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    const [url, options] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const realCall = fetchMock.mock.calls.find(([u]) =>
+      String(u).includes("/api/cart") && !String(u).includes("/api/csrf"),
+    ) as unknown as [string, RequestInit];
+    const [url, options] = realCall;
     expect(url).toBe("/api/cart");
     expect(options.method).toBe("PATCH");
     expect(JSON.parse(String(options.body))).toEqual({ id: "ci1", action: "increase" });
@@ -131,14 +139,22 @@ describe("CartItem", () => {
   });
 
   it("deletes a server item through the API", async () => {
-    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).includes("/api/csrf")) {
+        return new Response(JSON.stringify({ token: "test-csrf" }), { status: 200 });
+      }
+      return new Response("{}", { status: 200 });
+    });
     vi.stubGlobal("fetch", fetchMock);
     renderItem(serverItem);
 
     fireEvent.click(screen.getByRole("button", { name: "Remove item" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    const [url, options] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const realCall = fetchMock.mock.calls.find(([u]) =>
+      String(u).includes("/api/cart"),
+    ) as unknown as [string, RequestInit];
+    const [url, options] = realCall;
     expect(url).toBe("/api/cart?id=ci1");
     expect(options.method).toBe("DELETE");
   });

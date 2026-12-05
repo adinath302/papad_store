@@ -49,26 +49,25 @@ describe("ProductDetails", () => {
   });
 
   it("shows the price of the selected variant and the low-stock note", () => {
-    renderDetails();
-    expect(screen.getByText("₹120")).toBeInTheDocument();
+    const { container } = renderDetails();
+    expect(container.querySelector(".text-4xl")).toHaveTextContent("₹120");
     expect(screen.getByText("Only 3 left")).toBeInTheDocument();
   });
 
   it("updates the price when another variant is chosen", () => {
-    renderDetails();
+    const { container } = renderDetails();
     fireEvent.click(screen.getByRole("button", { name: /500g/ }));
-    expect(screen.getByText("₹220")).toBeInTheDocument();
+    expect(container.querySelector(".text-4xl")).toHaveTextContent("₹220");
   });
 
   it("increases the quantity but never below one", () => {
     const { container } = renderDetails();
     const quantity = () => container.querySelector(".w-12") as HTMLElement;
-    const buttons = screen.getAllByRole("button");
 
-    fireEvent.click(buttons[1]); // minus
+    fireEvent.click(screen.getByRole("button", { name: "Decrease quantity" }));
     expect(quantity()).toHaveTextContent("1");
 
-    fireEvent.click(buttons[2]); // plus
+    fireEvent.click(screen.getByRole("button", { name: "Increase quantity" }));
     expect(quantity()).toHaveTextContent("2");
   });
 

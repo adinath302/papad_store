@@ -24,7 +24,12 @@ describe("StockNotificationForm", () => {
   });
 
   it("posts the email and product id, then confirms", async () => {
-    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).includes("/api/csrf")) {
+        return new Response(JSON.stringify({ token: "test-csrf" }), { status: 200 });
+      }
+      return new Response("{}", { status: 200 });
+    });
     vi.stubGlobal("fetch", fetchMock);
     renderForm();
 
@@ -36,7 +41,10 @@ describe("StockNotificationForm", () => {
     await waitFor(() => {
       expect(screen.getByText(/You'll be notified when this product is back in stock/i)).toBeInTheDocument();
     });
-    const [url, options] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const realCall = fetchMock.mock.calls.find(([u]) =>
+      String(u).includes("/api/stock-notifications"),
+    ) as unknown as [string, RequestInit];
+    const [url, options] = realCall;
     expect(url).toBe("/api/stock-notifications");
     expect(JSON.parse(String(options.body))).toEqual({
       email: "buyer@example.com",

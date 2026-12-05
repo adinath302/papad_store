@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { validateCsrfToken } from "@/lib/csrf";
+import bcrypt from "bcryptjs";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function GET() {
   try {
@@ -47,11 +49,79 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { name } = await req.json();
+    const body = await req.json().catch(() => null);
+    const name = typeof body?.name === "string" ? body.name : undefined;
+    const currentPassword =
+      typeof body?.currentPassword === "string" ? body.currentPassword : "";
+    const newPassword =
+      typeof body?.newPassword === "string" ? body.newPassword : "";
+
+    const existing = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, password: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const data: { name?: string; password?: string } = {};
+    if (name !== undefined) data.name = name;
+
+    if (newPassword) {
+      if (newPassword.length < 6) {
+        return NextResponse.json(
+          { error: "New password must be at least 6 characters" },
+          { status: 400 },
+        );
+      }
+      if (!existing.password) {
+        return NextResponse.json(
+          { error: "This account has no password set" },
+          { status: 400 },
+        );
+      }
+      if (!currentPassword) {
+        return NextResponse.json(
+          { error: "Current password is required" },
+          { status: 400 },
+        );
+      }
+      const { allowed } = await checkRateLimit(
+        `change-pw:${userId}`,
+        5,
+        60_000,
+      );
+      if (!allowed) {
+        return NextResponse.json(
+          { error: "Too many attempts. Try again later." },
+          { status: 429 },
+        );
+      }
+      let valid = false;
+      try {
+        valid = await bcrypt.compare(currentPassword, existing.password);
+      } catch {
+        valid = false;
+      }
+      if (!valid) {
+        return NextResponse.json(
+          { error: "Current password is incorrect" },
+          { status: 401 },
+        );
+      }
+      data.password = await bcrypt.hash(newPassword, 12);
+    }
+
+    if (Object.keys(data).length === 0) {
+      return NextResponse.json(
+        { error: "Nothing to update" },
+        { status: 400 },
+      );
+    }
 
     const user = await prisma.user.update({
       where: { id: userId },
-      data: { name },
+      data,
       select: { id: true, name: true, email: true, role: true },
     });
 

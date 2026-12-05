@@ -122,6 +122,12 @@ export default function ProfilePage() {
   const [newName, setNewName] = useState("");
   const [savingName, setSavingName] = useState(false);
 
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordMsg, setPasswordMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
   const [addressForm, setAddressForm] = useState({
     fullName: "",
     phone: "",
@@ -209,6 +215,42 @@ export default function ProfilePage() {
       setEditingName(false);
     } catch {}
     setSavingName(false);
+  };
+
+  const handleChangePassword = async () => {
+    setPasswordMsg(null);
+    if (!currentPassword || !newPassword) {
+      setPasswordMsg({ type: "error", text: "All fields are required" });
+      return;
+    }
+    if (newPassword.length < 6) {
+      setPasswordMsg({ type: "error", text: "New password must be at least 6 characters" });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordMsg({ type: "error", text: "New passwords do not match" });
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      const res = await fetchCsrf("/api/auth/user", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPasswordMsg({ type: "error", text: data.error || "Failed to change password" });
+      } else {
+        setPasswordMsg({ type: "success", text: "Password changed successfully" });
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+      }
+    } catch {
+      setPasswordMsg({ type: "error", text: "Something went wrong" });
+    }
+    setChangingPassword(false);
   };
 
   const handleAddAddress = async () => {
@@ -351,7 +393,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Tab Content */}
-        {activeTab === "Account" && (
+                {activeTab === "Account" && (
           <div className="grid gap-6 md:grid-cols-2">
             {/* Profile Details */}
             <div className="bg-white rounded-2xl border border-stone-200 p-6 md:p-8 shadow-sm">
@@ -359,124 +401,85 @@ export default function ProfilePage() {
                 <div className="w-10 h-10 rounded-xl bg-stone-100 flex items-center justify-center">
                   <User size={20} className="text-stone-600" />
                 </div>
-                <h2 className="text-lg font-serif text-stone-900">
-                  Profile Details
-                </h2>
+                <h2 className="text-lg font-serif text-stone-900">Profile Details</h2>
               </div>
-
               <div className="space-y-6">
                 <div>
-                  <label className="text-xs font-bold tracking-widest uppercase text-stone-400">
-                    Full Name
-                  </label>
+                  <label className="text-xs font-bold tracking-widest uppercase text-stone-400">Full Name</label>
                   {editingName ? (
                     <div className="mt-1.5 flex gap-2">
-                      <input
-                        type="text"
-                        value={newName}
-                        onChange={(e) => setNewName(e.target.value)}
-                        className="flex-1 border border-stone-300 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 bg-white text-stone-900"
-                      />
-                      <button
-                        onClick={handleSaveName}
-                        disabled={savingName}
-                        className="p-2.5 bg-stone-900 text-white rounded-xl hover:bg-stone-800 transition disabled:opacity-50"
-                      >
-                        {savingName ? (
-                          <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                          </svg>
-                        ) : (
-                          <Save size={16} />
-                        )}
+                      <input type="text" value={newName} onChange={(e) => setNewName(e.target.value)}
+                        className="flex-1 border border-stone-300 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 bg-white text-stone-900" />
+                      <button onClick={handleSaveName} disabled={savingName}
+                        className="p-2.5 bg-stone-900 text-white rounded-xl hover:bg-stone-800 transition disabled:opacity-50">
+                        {savingName ? (<svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" /></svg>) : (<Save size={16} />)}
                       </button>
-                      <button
-                        onClick={() => {
-                          setEditingName(false);
-                          setNewName(user?.name || "");
-                        }}
-                        className="p-2.5 bg-stone-100 text-stone-600 rounded-xl hover:bg-stone-200 transition"
-                      >
-                        <X size={16} />
-                      </button>
+                      <button onClick={() => { setEditingName(false); setNewName(user?.name || ""); }}
+                        className="p-2.5 bg-stone-100 text-stone-600 rounded-xl hover:bg-stone-200 transition"><X size={16} /></button>
                     </div>
                   ) : (
                     <div className="mt-1.5 flex items-center gap-2">
-                      <p className="text-stone-900 font-semibold">
-                        {user?.name || "Not set"}
-                      </p>
-                      <button
-                        onClick={() => setEditingName(true)}
-                        className="p-1.5 text-stone-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition"
-                      >
-                        <Edit3 size={14} />
-                      </button>
+                      <p className="text-stone-900 font-semibold">{user?.name || "Not set"}</p>
+                      <button onClick={() => setEditingName(true)} className="p-1.5 text-stone-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition"><Edit3 size={14} /></button>
                     </div>
                   )}
                 </div>
-
                 <div>
-                  <label className="text-xs font-bold tracking-widest uppercase text-stone-400">
-                    Email
-                  </label>
-                  <div className="mt-1.5 flex items-center gap-2 text-stone-900">
-                    <Mail size={15} className="text-stone-400" />
-                    <span>{user?.email}</span>
-                  </div>
+                  <label className="text-xs font-bold tracking-widest uppercase text-stone-400">Email</label>
+                  <div className="mt-1.5 flex items-center gap-2 text-stone-900"><Mail size={15} className="text-stone-400" /><span>{user?.email}</span></div>
                 </div>
               </div>
             </div>
 
-            {/* Quick Actions */}
             <div className="space-y-4">
+              {/* Change Password */}
+              <div className="bg-white rounded-2xl border border-stone-200 p-6 md:p-8 shadow-sm">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-10 h-10 rounded-xl bg-stone-100 flex items-center justify-center"><Shield size={20} className="text-stone-600" /></div>
+                  <h2 className="text-lg font-serif text-stone-900">Change Password</h2>
+                </div>
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-xs font-bold tracking-widest uppercase text-stone-400">Current Password</label>
+                    <input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)}
+                      className="mt-1.5 w-full border border-stone-300 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 bg-white text-stone-900" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold tracking-widest uppercase text-stone-400">New Password</label>
+                    <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
+                      className="mt-1.5 w-full border border-stone-300 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 bg-white text-stone-900" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold tracking-widest uppercase text-stone-400">Confirm New Password</label>
+                    <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="mt-1.5 w-full border border-stone-300 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 bg-white text-stone-900" />
+                  </div>
+                  {passwordMsg && (
+                    <div className={`text-sm font-medium px-4 py-3 rounded-xl ${passwordMsg.type === "success" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-red-50 text-red-700 border border-red-200"}`}>{passwordMsg.text}</div>
+                  )}
+                  <button onClick={handleChangePassword} disabled={changingPassword}
+                    className="w-full bg-stone-900 text-white font-bold py-3 rounded-xl hover:bg-stone-800 transition text-sm disabled:opacity-50 flex items-center justify-center gap-2">
+                    {changingPassword ? (<><svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" /></svg>Updating...</>) : "Update Password"}
+                  </button>
+                </div>
+              </div>
+
+              {/* Quick Actions */}
               {user?.isAdmin && (
-                <Link
-                  href="/admin"
-                  className="flex items-center gap-4 p-5 bg-amber-50 border border-amber-200 rounded-2xl hover:shadow-sm transition-all group"
-                >
-                  <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center group-hover:bg-amber-200 transition-colors">
-                    <Shield size={22} className="text-amber-800" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-bold text-stone-800 text-sm">
-                      Admin Panel
-                    </p>
-                    <p className="text-xs text-amber-700 mt-0.5">
-                      Manage products, orders, and more
-                    </p>
-                  </div>
-                  <ChevronRight
-                    size={18}
-                    className="text-amber-500 group-hover:translate-x-1 transition-transform"
-                  />
+                <Link href="/admin" className="flex items-center gap-4 p-5 bg-amber-50 border border-amber-200 rounded-2xl hover:shadow-sm transition-all group">
+                  <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center group-hover:bg-amber-200 transition-colors"><Shield size={22} className="text-amber-800" /></div>
+                  <div className="flex-1"><p className="font-bold text-stone-800 text-sm">Admin Panel</p><p className="text-xs text-amber-700 mt-0.5">Manage products, orders, and more</p></div>
+                  <ChevronRight size={18} className="text-amber-500 group-hover:translate-x-1 transition-transform" />
                 </Link>
               )}
-
-              <Link
-                href="/orders"
-                className="flex items-center gap-4 p-5 bg-white border border-stone-200 rounded-2xl hover:shadow-sm transition-all group"
-              >
-                <div className="w-12 h-12 rounded-xl bg-stone-100 flex items-center justify-center group-hover:bg-stone-200 transition-colors">
-                  <ShoppingBag size={22} className="text-stone-600" />
-                </div>
-                <div className="flex-1">
-                  <p className="font-bold text-stone-800 text-sm">
-                    All Orders
-                  </p>
-                  <p className="text-xs text-stone-500 mt-0.5">
-                    View complete order history
-                  </p>
-                </div>
-                <ChevronRight
-                  size={18}
-                  className="text-stone-400 group-hover:translate-x-1 transition-transform"
-                />
+              <Link href="/orders" className="flex items-center gap-4 p-5 bg-white border border-stone-200 rounded-2xl hover:shadow-sm transition-all group">
+                <div className="w-12 h-12 rounded-xl bg-stone-100 flex items-center justify-center group-hover:bg-stone-200 transition-colors"><ShoppingBag size={22} className="text-stone-600" /></div>
+                <div className="flex-1"><p className="font-bold text-stone-800 text-sm">All Orders</p><p className="text-xs text-stone-500 mt-0.5">View complete order history</p></div>
+                <ChevronRight size={18} className="text-stone-400 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
           </div>
         )}
-
         {activeTab === "Addresses" && (
           <div className="bg-white rounded-2xl border border-stone-200 p-6 md:p-8 shadow-sm">
             <div className="flex items-center justify-between mb-6">

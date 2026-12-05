@@ -6,7 +6,7 @@ export default function VideoLoader() {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    videoRef.current?.play().catch(() => {});
+    videoRef.current?.play()?.catch(() => {});
   }, []);
 
   return (

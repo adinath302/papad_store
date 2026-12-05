@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, memo } from "react";
+import { useState, memo, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Star, Loader2, Plus, Minus, Heart, Clock } from "lucide-react";
@@ -17,8 +17,12 @@ const ProductCard = memo(function ProductCard({ product, wishlisted: initialWish
     product.productvariant?.[0] ?? null,
   );
   const [wishlisted, setWishlisted] = useState(initialWishlisted ?? false);
+  useEffect(() => {
+    setWishlisted(initialWishlisted ?? false);
+  }, [initialWishlisted]);
+  const [imgLoaded, setImgLoaded] = useState(false);
   const { toast } = useToast();
-  const { getImage } = useSiteImages();
+  const { getImage, loading: siteImagesLoading } = useSiteImages();
 
   const price = selectedVariant?.price ?? 0;
 
@@ -63,22 +67,40 @@ const ProductCard = memo(function ProductCard({ product, wishlisted: initialWish
     }
   };
 
-  const outOfStock = product.stock === 0;
+    const outOfStock = product.stock === 0;
+
+  const imageSrc =
+    product.image ||
+    (Array.isArray(product.productimage) && product.productimage.length > 0
+      ? product.productimage[0].url
+      : getImage("product_fallback"));
+
+  useEffect(() => {
+    setImgLoaded(false);
+  }, [imageSrc]);
+
 
   return (
     <div className="group flex flex-col bg-white rounded-2xl border border-stone-200/80 overflow-hidden shadow-sm hover:shadow-md transition-shadow h-full">
-        <div className="relative aspect-square bg-stone-100 block overflow-hidden">
+                <div className="relative aspect-square bg-stone-100 block overflow-hidden">
+          {!imgLoaded && (
+            <div className="absolute inset-0 z-[1] flex items-center justify-center">
+              <div className="w-full h-full relative overflow-hidden bg-stone-200/70">
+                <div className="absolute inset-0 -translate-x-full animate-[shimmer_1.8s_ease-in-out_infinite]">
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/50 to-transparent" />
+                </div>
+              </div>
+            </div>
+          )}
           <Link href={`/products/${product.id}`} className="absolute inset-0">
             <Image
-              src={
-                product.image ||
-                getImage("product_fallback")
-              }
+              src={imageSrc}
               alt={product.name}
               fill
               loading="lazy"
               sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className="object-cover transition-transform duration-500 group-hover:scale-105"
+              className={`object-cover transition-transform duration-500 group-hover:scale-105 transition-opacity duration-300 ${imgLoaded ? "opacity-100" : "opacity-0"}`}
+              onLoad={() => setImgLoaded(true)}
             />
             {outOfStock && (
               <span className="absolute inset-0 bg-stone-900/50 flex items-center justify-center">

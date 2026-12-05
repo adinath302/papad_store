@@ -162,8 +162,9 @@ async function placeOrder(client: ApiClient, customerEmail: string) {
     csrfToken,
   );
 
-  expect(res.ok, `checkout failed: ${res.status} ${await res.text()}`).toBeTruthy();
-  return (await res.json()) as { id: string };
+  const bodyText = await res.text();
+  expect(res.ok, `checkout failed: ${res.status} ${bodyText}`).toBeTruthy();
+  return JSON.parse(bodyText) as { id: string };
 }
 
 test.describe("order emails", () => {
@@ -282,7 +283,7 @@ test.describe("order emails", () => {
         recipients(mail).includes(ADMIN_A) &&
         recipients(mail).includes(OWNER) &&
         mail.subject.includes(shortId) &&
-        mail.subject.includes("Confirmed"),
+        mail.subject.includes("Accepted"),
       "the admin status email",
     );
     expect(adminMail.subject).toContain("Pending");

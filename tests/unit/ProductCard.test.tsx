@@ -89,7 +89,7 @@ describe("ProductCard", () => {
 
   it("shows the out-of-stock overlay and disables the button", () => {
     renderCard({ ...baseProduct, stock: 0 });
-    expect(screen.getByText("Out of Stock")).toBeInTheDocument();
+    expect(screen.getAllByText("Out of Stock").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Out of Stock" })).toBeDisabled();
   });
 

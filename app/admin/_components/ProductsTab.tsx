@@ -40,6 +40,8 @@ export default function ProductsTab({ products, isOwner, hasPerm, onProductChang
   const imagesFileInputRef = useRef<HTMLInputElement>(null);
   const [productImages, setProductImages] = useState<ProductImage[]>([]);
   const [uploadingImages, setUploadingImages] = useState(false);
+  const [imageUrlInput, setImageUrlInput] = useState("");
+  const [addingImageUrls, setAddingImageUrls] = useState(false);
   const [saving, setSaving] = useState(false);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -137,6 +139,41 @@ export default function ProductsTab({ products, isOwner, hasPerm, onProductChang
     } finally {
       setUploadingImages(false);
       if (imagesFileInputRef.current) imagesFileInputRef.current.value = "";
+    }
+  };
+
+  const handleAddImageUrls = async () => {
+    if (!editingProductId) {
+      toast("Save the product first to add images", "error");
+      return;
+    }
+    const urls = imageUrlInput
+      .split(/[\n,]/)
+      .map((u) => u.trim())
+      .filter((u) => u.startsWith("https://"));
+    if (urls.length === 0) {
+      toast("Enter at least one valid https:// image URL", "error");
+      return;
+    }
+    setAddingImageUrls(true);
+    try {
+      const res = await fetchCsrf("/api/products/images", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: editingProductId, urls }),
+      });
+      if (res.ok) {
+        toast("Images added successfully!", "success");
+        setImageUrlInput("");
+        fetchProductImages(editingProductId);
+      } else {
+        const err = await res.json();
+        toast("Failed: " + (err.error || "Unknown error"), "error");
+      }
+    } catch {
+      toast("Failed to add images", "error");
+    } finally {
+      setAddingImageUrls(false);
     }
   };
 
@@ -398,8 +435,24 @@ export default function ProductsTab({ products, isOwner, hasPerm, onProductChang
                     )}
                     {uploadingImages ? "Uploading..." : "Add Images"}
                   </button>
-                  <p className="text-xs text-stone-400">Upload multiple product images</p>
+                                    <p className="text-xs text-stone-400">Upload multiple product images</p>
                 </div>
+                <div className="flex items-center gap-2 w-full mt-2">
+                  <input
+                    value={imageUrlInput}
+                    onChange={(e) => setImageUrlInput(e.target.value)}
+                    placeholder="Paste Cloudinary/image URLs (comma or newline separated)"
+                    className="flex-1 border border-stone-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-stone-400 bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddImageUrls}
+                    disabled={addingImageUrls || !imageUrlInput.trim()}
+                    className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-50"
+                  >
+                    {addingImageUrls ? "Adding..." : "Add by URL"}
+                  </button>
+                </div>
               </div>
             )}
 
