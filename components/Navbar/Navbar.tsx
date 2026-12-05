@@ -84,7 +84,7 @@ const Navbar = ({ onCartToggle }: { onCartToggle?: () => void }) => {
       }`}
     >
       <nav className="mx-auto max-w-7xl px-4 md:px-8">
-        <div className="flex items-center justify-between h-[80px]">
+        <div className="flex items-center justify-between h-[96px]">
           {/* Mobile Menu Toggle */}
           <button
             onClick={() => setIsOpen(!isOpen)}
@@ -111,7 +111,7 @@ const Navbar = ({ onCartToggle }: { onCartToggle?: () => void }) => {
               alt="Shivshambho"
               width={80}
               height={80}
-              className="w-14 h-14 md:w-20 md:h-20 object-contain rounded-lg"
+              className="w-20 h-20 md:w-28 md:h-28 object-contain rounded-lg"
               priority
             />
           </Link>
