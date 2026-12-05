@@ -39,6 +39,7 @@ export default function ProductsTab({ products, isOwner, hasPerm, onProductChang
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imagesFileInputRef = useRef<HTMLInputElement>(null);
   const [productImages, setProductImages] = useState<ProductImage[]>([]);
+  const [pendingNewImages, setPendingNewImages] = useState<string[]>([]);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [addingImageUrls, setAddingImageUrls] = useState(false);
@@ -56,6 +57,7 @@ export default function ProductsTab({ products, isOwner, hasPerm, onProductChang
     setForm({ name: "", nameMarathi: "", description: "", metaTitle: "", metaDescription: "", stock: "", weight: "", image: "", variants: [{ label: "", price: "" }] });
     setEditingProductId(null);
     setProductImages([]);
+    setPendingNewImages([]);
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -122,17 +124,22 @@ export default function ProductsTab({ products, isOwner, hasPerm, onProductChang
       for (const file of Array.from(files)) {
         urls.push(await uploadImage(file));
       }
-      const res = await fetchCsrf("/api/products/images", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: editingProductId, urls }),
-      });
-      if (res.ok) {
-        toast("Images uploaded successfully!", "success");
-        fetchProductImages(editingProductId!);
+      if (editingProductId) {
+        const res = await fetchCsrf("/api/products/images", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ productId: editingProductId, urls }),
+        });
+        if (res.ok) {
+          toast("Images uploaded successfully!", "success");
+          fetchProductImages(editingProductId);
+        } else {
+          const err = await res.json();
+          toast("Upload failed: " + (err.error || "Unknown error"), "error");
+        }
       } else {
-        const err = await res.json();
-        toast("Upload failed: " + (err.error || "Unknown error"), "error");
+        setPendingNewImages((prev) => [...prev, ...urls]);
+        toast("Images ready to attach when product is saved", "success");
       }
     } catch {
       toast("Image upload failed", "error");
@@ -143,16 +150,18 @@ export default function ProductsTab({ products, isOwner, hasPerm, onProductChang
   };
 
   const handleAddImageUrls = async () => {
-    if (!editingProductId) {
-      toast("Save the product first to add images", "error");
-      return;
-    }
     const urls = imageUrlInput
       .split(/[\n,]/)
       .map((u) => u.trim())
       .filter((u) => u.startsWith("https://"));
     if (urls.length === 0) {
       toast("Enter at least one valid https:// image URL", "error");
+      return;
+    }
+    if (!editingProductId) {
+      setPendingNewImages((prev) => [...prev, ...urls]);
+      setImageUrlInput("");
+      toast("Images ready to attach when product is saved", "success");
       return;
     }
     setAddingImageUrls(true);
@@ -261,6 +270,21 @@ export default function ProductsTab({ products, isOwner, hasPerm, onProductChang
         body: JSON.stringify(body),
       });
       if (res.ok) {
+        if (!isEditing) {
+          const created = await res.clone().json();
+          const newId = created?.id;
+          if (newId && pendingNewImages.length > 0) {
+            const imgRes = await fetchCsrf("/api/products/images", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ productId: newId, urls: pendingNewImages }),
+            });
+            if (!imgRes.ok) {
+              const err = await imgRes.json();
+              toast("Product saved but images failed: " + (err.error || "Unknown error"), "error");
+            }
+          }
+        }
         toast(isEditing ? "Product updated successfully!" : "Product added successfully!", "success");
         resetForm();
         setShowForm(false);
@@ -391,8 +415,7 @@ export default function ProductsTab({ products, isOwner, hasPerm, onProductChang
             </div>
 
             {/* Product Images */}
-            {editingProductId && (
-              <div>
+            <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-4 flex items-center gap-2">
                   <ImageIcon size={14} /> Product Images
                 </h3>
@@ -424,6 +447,25 @@ export default function ProductsTab({ products, isOwner, hasPerm, onProductChang
                         </div>
                         <div className="absolute bottom-1 left-1 z-10">
                           <GripVertical size={12} className="text-white drop-shadow" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {pendingNewImages.length > 0 && (
+                  <div className="grid grid-cols-4 md:grid-cols-6 gap-3 mb-4">
+                    {pendingNewImages.map((url, i) => (
+                      <div key={i} className="relative w-24 h-24 rounded-lg border-2 border-stone-200 overflow-hidden">
+                        <Image src={url} alt="" fill className="object-cover" />
+                        <div className="absolute top-1 right-1 z-10">
+                          <button
+                            type="button"
+                            onClick={() => setPendingNewImages((prev) => prev.filter((_, idx) => idx !== i))}
+                            className="p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors shadow-sm"
+                            title="Remove image"
+                          >
+                            <X size={12} />
+                          </button>
                         </div>
                       </div>
                     ))}
@@ -471,7 +513,6 @@ export default function ProductsTab({ products, isOwner, hasPerm, onProductChang
                 </div>
 
               </div>
-            )}
 
             {/* SEO */}
             <div>
