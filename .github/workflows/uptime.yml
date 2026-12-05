@@ -1,0 +1,80 @@
+name: Uptime
+
+# Watches the deployed site so a broken database is noticed by you in minutes
+# rather than by a customer. A red run notifies repository watchers by email;
+# add any other alerting by setting the ERROR_WEBHOOK_URL repository secret.
+#
+# Set the SITE_URL repository variable (Settings → Variables → Actions → New
+# repository variable) to your canonical URL.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health endpoint reports the database up
+        id: health
+        run: |
+          SITE="${SITE_URL:-${SITE_URL_VAR:-https://shivshambho-papad.vercel.app}}"
+          SITE="${SITE%/}"
+          code=$(curl -s -o health.json -w "%{http_code}" --max-time 25 "$SITE/api/health" || true)
+          echo "status=$code"
+          cat health.json || true
+          if [ "$code" != "200" ]; then
+            echo "::error::/api/health returned $code — the site cannot reach its database."
+            exit 1
+          fi
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          SITE_URL_VAR: ${{ vars.SITE_URL }}
+
+      - name: Sign-in responds (401, not 503)
+        run: |
+          SITE="${SITE_URL:-${SITE_URL_VAR:-https://shivshambho-papad.vercel.app}}"
+          SITE="${SITE%/}"
+          code=$(curl -s -o login.json -w "%{http_code}" --max-time 25 \
+            -X POST "$SITE/api/auth/login" \
+            -H "content-type: application/json" \
+            -d '{"email":"uptime-canary@example.invalid","password":"not-a-real-password"}' || true)
+          echo "status=$code"
+          cat login.json || true
+          if [ "$code" = "503" ]; then
+            echo "::error::Sign-in returns 503 — the account database is unreachable."
+            exit 1
+          fi
+          if [ "$code" != "401" ] && [ "$code" != "429" ]; then
+            echo "::error::Unexpected sign-in status $code (expected 401)."
+            exit 1
+          fi
+
+      - name: Product catalogue renders
+        run: |
+          SITE="${SITE_URL:-${SITE_URL_VAR:-https://shivshambho-papad.vercel.app}}"
+          SITE="${SITE%/}"
+          code=$(curl -s -o products.html -w "%{http_code}" --max-time 40 "$SITE/products" || true)
+          echo "status=$code"
+          if [ "$code" != "200" ]; then
+            echo "::error::/products returned $code."
+            exit 1
+          fi
+          if ! grep -q "Products Found" products.html; then
+            echo "::error::/products rendered without a product count — check PRODUCTS PAGE ERROR in the logs."
+            exit 1
+          fi
+
+      - name: Notify webhook on failure
+        if: failure() && env.WEBHOOK != ''
+        run: |
+          curl -s --max-time 10 -X POST "$WEBHOOK" \
+            -H "content-type: application/json" \
+            -d "{\"text\":\"🚨 Uptime check failed for $SITE_URL — run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" || true
+        env:
+          WEBHOOK: ${{ secrets.ERROR_WEBHOOK_URL }}

@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import ProductList from "@/components/Products/ProductList";
 import FilterSidebar from "@/components/Products/FilterSidebar";
@@ -5,8 +6,61 @@ import SearchBar from "@/components/Products/SearchBar";
 import SortSelect from "@/components/Products/SortSelect";
 import { serializeProducts } from "@/lib/serialize-product";
 import { attachReviewStats } from "@/lib/product-ratings";
+import { reportError } from "@/lib/observability";
 
 const PER_PAGE = 12;
+
+/**
+ * Every visit to this page used to run two database queries, and the database
+ * sits in another region, so each round trip was pure latency on a page that
+ * changes rarely. Results are now cached per filter combination for 30 seconds,
+ * which is short enough that an admin edit or a stock change is never stale for
+ * long and long enough to remove the database from the common path.
+ */
+const loadProducts = unstable_cache(
+  async (query: {
+    search: string;
+    category: string;
+    inStock: boolean;
+    page: number;
+  }) => {
+    const { search, category, inStock, page } = query;
+    const where: Record<string, unknown> = {};
+
+    if (search) {
+      where.OR = [
+        { name: { contains: search } },
+        { nameMarathi: { contains: search } },
+        { description: { contains: search } },
+      ];
+    }
+
+    if (category) {
+      where.productType = category;
+    }
+
+    if (inStock) {
+      where.stock = { gt: 0 };
+    }
+
+    const [rows, count] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        include: { productvariant: true },
+        skip: (page - 1) * PER_PAGE,
+        take: PER_PAGE,
+      }),
+      prisma.product.count({ where }),
+    ]);
+
+    return {
+      products: serializeProducts(await attachReviewStats(rows)),
+      totalCount: count,
+    };
+  },
+  ["products-page"],
+  { revalidate: 30, tags: ["products"] },
+);
 
 export default async function ProductPage({
   searchParams,
@@ -23,40 +77,19 @@ export default async function ProductPage({
   const inStock = params.inStock === "true";
   const page = Math.max(1, parseInt(typeof params.page === "string" ? params.page : "1") || 1);
 
-  const where: Record<string, unknown> = {};
-
-  if (search) {
-    where.OR = [
-      { name: { contains: search } },
-      { nameMarathi: { contains: search } },
-      { description: { contains: search } },
-    ];
-  }
-
-  if (category) {
-    where.productType = category;
-  }
-
-  if (inStock) {
-    where.stock = { gt: 0 };
-  }
-
   let products: any[] = [];
   let totalCount = 0;
   try {
-    const [rows, count] = await Promise.all([
-      prisma.product.findMany({
-        where,
-        include: { productvariant: true },
-        skip: (page - 1) * PER_PAGE,
-        take: PER_PAGE,
-      }),
-      prisma.product.count({ where }),
-    ]);
-    products = serializeProducts(await attachReviewStats(rows));
-    totalCount = count;
+    const result = await loadProducts({ search, category, inStock, page });
+    products = result.products;
+    totalCount = result.totalCount;
   } catch (error) {
-    console.error("PRODUCTS PAGE ERROR:", error);
+    reportError("products.page", error, {
+      search,
+      category,
+      page,
+      inStock: String(inStock),
+    });
   }
 
   const minPrice = (item: any) => {

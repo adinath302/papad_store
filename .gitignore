@@ -13,6 +13,9 @@
 # testing
 /coverage
 
+# database dumps (contain real customer data)
+/backups
+
 # next.js
 /.next/
 /out/

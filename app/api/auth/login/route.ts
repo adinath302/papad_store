@@ -5,16 +5,29 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { applyCsrfCookie } from "@/lib/csrf";
 import { normalizeEmail, setAuthCookies } from "@/lib/auth-cookies";
 import { isOwner } from "@/lib/permissions";
+import { reportError } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
-// Errors that mean "the connection is gone", not "the query is wrong".
+// "The connection is gone", not "the query is wrong".
 const CONNECTION_ERROR =
   /ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EPIPE|Connection lost|server closed the connection|Can't connect|connect ECONN|pool.*timeout|Timed out fetching a new connection|Prisma Client could not|did not initialize yet/i;
+
+// The narrower group where rebuilding the pool can help: the server was reachable
+// and the connection went stale (idle timeout, database restart). A host that
+// refuses connections or cannot be resolved will not recover by retrying, and
+// retrying only doubles how long the user waits for the error.
+const STALE_POOL_ERROR =
+  /ECONNRESET|EPIPE|Connection lost|server closed the connection|Timed out fetching a new connection|Prisma Client could not|did not initialize yet/i;
 
 function isConnectionError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   return CONNECTION_ERROR.test(message);
+}
+
+function isStalePoolError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return STALE_POOL_ERROR.test(message);
 }
 
 /**
@@ -27,8 +40,8 @@ async function findUserByEmail(email: string) {
   try {
     return await prisma.user.findUnique({ where: { email } });
   } catch (error) {
-    if (!isConnectionError(error)) throw error;
-    console.warn("LOGIN RETRY: rebuilding database connection", error);
+    if (!isStalePoolError(error)) throw error;
+    console.warn("LOGIN RETRY: rebuilding stale database connection");
     await resetPrismaClient();
     return prisma.user.findUnique({ where: { email } });
   }
@@ -125,13 +138,15 @@ export async function POST(req: Request) {
 
     return res;
   } catch (error) {
-    console.error("LOGIN ERROR:", error);
-    console.error("LOGIN DB TARGET:", describeDatabaseTarget());
     // Tell a database/configuration outage apart from an unexpected failure so
     // the user is never left with a dead-end "Login failed".
     const message = error instanceof Error ? error.message : String(error);
     const databaseUnavailable =
       /DATABASE_URL|access denied/i.test(message) || isConnectionError(error);
+
+    reportError(databaseUnavailable ? "login.database" : "login.failed", error, {
+      target: describeDatabaseTarget(),
+    });
 
     return NextResponse.json(
       {

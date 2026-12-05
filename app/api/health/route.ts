@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { reportError } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -45,26 +46,41 @@ function describeError(error: unknown): {
 /**
  * Deployment health probe. Sign-in failures in production are nearly always the
  * database being unreachable from the server, so this answers the one question
- * that matters and reports which host was attempted.
+ * that matters.
+ *
+ * The database host and driver error are only returned to a caller that presents
+ * HEALTH_TOKEN (header `x-health-token` or `?token=`), because they reveal the
+ * provider, port and database name of the production database. Anonymous callers
+ * get a plain up/down verdict.
  */
-export async function GET() {
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const token = process.env.HEALTH_TOKEN;
+  const presented =
+    req.headers.get("x-health-token") || url.searchParams.get("token") || "";
+  const detailed = !!token && presented === token;
+
   const target = describeTarget();
+
   try {
     await prisma.$queryRaw`SELECT 1`;
     return NextResponse.json(
-      { status: "ok", database: "up", target },
+      detailed
+        ? { status: "ok", database: "up", target }
+        : { status: "ok", database: "up" },
       { headers: { "cache-control": "no-store" } },
     );
   } catch (error) {
-    console.error("HEALTH DB ERROR:", error);
-    console.error("HEALTH DB TARGET:", target);
+    reportError("health.database", error, { target });
     return NextResponse.json(
-      {
-        status: "degraded",
-        database: "down",
-        target,
-        error: describeError(error),
-      },
+      detailed
+        ? {
+            status: "degraded",
+            database: "down",
+            target,
+            error: describeError(error),
+          }
+        : { status: "degraded", database: "down" },
       { status: 503, headers: { "cache-control": "no-store" } },
     );
   }

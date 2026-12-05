@@ -28,7 +28,6 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },
-  allowedDevOrigins: [".monkeycode-ai.live"],
   async headers() {
     return [
       {
