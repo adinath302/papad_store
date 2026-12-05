@@ -31,6 +31,17 @@ export default function OrdersTab({ isOwner, hasPerm, onOrderChange }: OrdersTab
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [paymentFilter, setPaymentFilter] = useState("");
+  const [needsShippingOnly, setNeedsShippingOnly] = useState(false);
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [counts, setCounts] = useState<any>(null);
+
+  const [notesOrderId, setNotesOrderId] = useState<string | null>(null);
+  const [notes, setNotes] = useState<any[]>([]);
+  const [notesLoading, setNotesLoading] = useState(false);
+  const [noteText, setNoteText] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
   const [shippingOrderId, setShippingOrderId] = useState<string | null>(null);
   const [shipCourier, setShipCourier] = useState("IndiaPost - Speed Post");
   const [shipTracking, setShipTracking] = useState("");
@@ -51,14 +62,22 @@ export default function OrdersTab({ isOwner, hasPerm, onOrderChange }: OrdersTab
     params.set("limit", "20");
     if (search) params.set("search", search);
     if (status) params.set("status", status);
+    if (paymentFilter) params.set("paymentType", paymentFilter);
+    if (needsShippingOnly) params.set("needsShipping", "true");
+    if (fromDate) params.set("from", fromDate);
+    if (toDate) params.set("to", toDate);
     const res = await fetch(`/api/orders?${params.toString()}`);
-    if (res.ok) setData(await res.json());
+    if (res.ok) {
+      const data = await res.json();
+      setData(data);
+      if (data.counts) setCounts(data.counts);
+    }
     setLoading(false);
-  }, []);
+  }, [paymentFilter, needsShippingOnly, fromDate, toDate]);
 
   useEffect(() => {
     fetchOrders(currentPage, searchQuery, statusFilter);
-  }, [currentPage, searchQuery, statusFilter, fetchOrders]);
+  }, [currentPage, searchQuery, statusFilter, paymentFilter, needsShippingOnly, fromDate, toDate, fetchOrders]);
 
   const handleSearchChange = (value: string) => {
     clearTimeout(searchTimer.current);
@@ -73,6 +92,41 @@ export default function OrdersTab({ isOwner, hasPerm, onOrderChange }: OrdersTab
   const handleStatusChange = (value: string) => {
     setStatusFilter(value);
     setCurrentPage(1);
+  };
+
+  const openNotes = async (id: string) => {
+    setNotesOrderId(id);
+    setNotes([]);
+    setNoteText("");
+    setNotesLoading(true);
+    try {
+      const res = await fetch(`/api/orders/notes?orderId=${id}`);
+      if (res.ok) setNotes(await res.json());
+    } catch {}
+    setNotesLoading(false);
+  };
+
+  const handleAddNote = async () => {
+    if (!notesOrderId || !noteText.trim()) return;
+    setSavingNote(true);
+    try {
+      const res = await fetchCsrf("/api/orders/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: notesOrderId, note: noteText.trim() }),
+      });
+      if (res.ok) {
+        setNoteText("");
+        const r = await fetch(`/api/orders/notes?orderId=${notesOrderId}`);
+        if (r.ok) setNotes(await r.json());
+      } else {
+        const err = await res.json();
+        toast(err.error || "Failed to add note", "error");
+      }
+    } catch {
+      toast("Failed to add note", "error");
+    }
+    setSavingNote(false);
   };
 
   const updateOrderStatus = async (id: string, status: string) => {
@@ -266,6 +320,24 @@ export default function OrdersTab({ isOwner, hasPerm, onOrderChange }: OrdersTab
               <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>
             ))}
           </select>
+          <select
+            value={paymentFilter}
+            onChange={(e) => { setPaymentFilter(e.target.value); setCurrentPage(1); }}
+            className="px-2.5 py-2 border border-stone-200 rounded-lg md:rounded-xl text-xs outline-none focus:border-stone-400 bg-white"
+          >
+            <option value="">All Payments</option>
+            <option value="COD">COD</option>
+            <option value="RAZORPAY">Online</option>
+          </select>
+          <input type="date" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setCurrentPage(1); }}
+            className="px-2.5 py-2 border border-stone-200 rounded-lg md:rounded-xl text-xs outline-none focus:border-stone-400 bg-white" />
+          <input type="date" value={toDate} onChange={(e) => { setToDate(e.target.value); setCurrentPage(1); }}
+            className="px-2.5 py-2 border border-stone-200 rounded-lg md:rounded-xl text-xs outline-none focus:border-stone-400 bg-white" />
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-stone-600 whitespace-nowrap">
+            <input type="checkbox" checked={needsShippingOnly} onChange={(e) => { setNeedsShippingOnly(e.target.checked); setCurrentPage(1); }}
+              className="rounded border-stone-300" />
+            Needs shipping
+          </label>
           <button onClick={exportCSV} disabled={exporting}
             className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 text-white rounded-lg md:rounded-xl text-xs font-bold hover:bg-emerald-700 transition-all disabled:opacity-50"
           >
@@ -302,6 +374,24 @@ export default function OrdersTab({ isOwner, hasPerm, onOrderChange }: OrdersTab
           >
             <X size={15} />
           </button>
+        </div>
+      )}
+
+      {counts && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+          {[
+            { label: "Pending", value: counts.pending, color: "text-amber-700" },
+            { label: "Confirmed", value: counts.confirmed, color: "text-emerald-700" },
+            { label: "Shipped", value: counts.shipped, color: "text-blue-700" },
+            { label: "Delivered", value: counts.delivered, color: "text-stone-600" },
+            { label: "Cancelled", value: counts.cancelled, color: "text-red-600" },
+            { label: "Needs shipping", value: counts.needsShipping, color: "text-orange-700" },
+          ].map((c) => (
+            <div key={c.label} className="bg-white rounded-xl border border-stone-200 p-3 text-center shadow-sm">
+              <p className={`text-xl font-bold ${c.color}`}>{c.value}</p>
+              <p className="text-[10px] uppercase tracking-wider text-stone-400 font-bold mt-0.5">{c.label}</p>
+            </div>
+          ))}
         </div>
       )}
 
@@ -453,7 +543,12 @@ export default function OrdersTab({ isOwner, hasPerm, onOrderChange }: OrdersTab
                         {new Date(order.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                       </td>
                       <td className="px-5 py-4">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <button onClick={() => openNotes(order.id)}
+                            className="px-2.5 py-1 text-[11px] font-bold text-stone-600 bg-stone-100 rounded-lg hover:bg-stone-200 transition-all"
+                            title="Order notes">
+                            Notes
+                          </button>
                           {canRefund && (
                             <button
                               onClick={() => setRefundModal(order)}
@@ -603,8 +698,48 @@ export default function OrdersTab({ isOwner, hasPerm, onOrderChange }: OrdersTab
         )}
       </div>
 
+            {notesOrderId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setNotesOrderId(null)}>
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 max-h-[80vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-stone-900">Order Notes</h3>
+              <button onClick={() => setNotesOrderId(null)} className="text-stone-400 hover:text-stone-600"><X size={18} /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto space-y-3 mb-4 min-h-[120px]">
+              {notesLoading ? (
+                <p className="text-sm text-stone-400">Loading...</p>
+              ) : notes.length === 0 ? (
+                <p className="text-sm text-stone-400">No notes yet.</p>
+              ) : (
+                notes.map((n: any) => (
+                  <div key={n.id} className="bg-stone-50 rounded-xl p-3 border border-stone-200">
+                    <p className="text-sm text-stone-800 whitespace-pre-wrap">{n.details}</p>
+                    <p className="text-[10px] text-stone-400 mt-1.5">
+                      {n.user?.name || n.user?.email || "Admin"} • {new Date(n.createdAt).toLocaleString("en-IN")}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="flex gap-2">
+              <textarea
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value)}
+                placeholder="Add a note..."
+                rows={2}
+                className="flex-1 border border-stone-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-stone-400 resize-none"
+              />
+              <button onClick={handleAddNote} disabled={savingNote || !noteText.trim()}
+                className="px-4 py-2 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-stone-800 disabled:opacity-50 self-end">
+                {savingNote ? "..." : "Add"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {refundModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => { setRefundModal(null); setRefundReason(""); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => { setRefundModal(null); setRefundReason(""); }}>
           <div className="bg-white rounded-2xl shadow-xl max-w-md w-full mx-4 p-6" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-lg font-bold text-stone-900 mb-2">Process Refund</h3>
             <p className="text-sm text-stone-500 mb-4">Order #{refundModal.id.slice(0, 8)}</p>

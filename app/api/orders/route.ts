@@ -35,6 +35,10 @@ export async function GET(req: Request) {
     const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "20")));
     const search = searchParams.get("search") || "";
     const status = searchParams.get("status") || "";
+    const paymentType = searchParams.get("paymentType") || "";
+    const needsShipping = searchParams.get("needsShipping") === "true";
+    const from = searchParams.get("from") || "";
+    const to = searchParams.get("to") || "";
 
     const where: any = {};
     if (search) {
@@ -44,8 +48,26 @@ export async function GET(req: Request) {
       ];
     }
     if (status) where.status = status;
+    if (paymentType) where.paymentType = paymentType;
+    if (needsShipping) {
+      where.status = where.status || { in: ["PENDING", "CONFIRMED"] };
+      where.AND = where.AND || [];
+      where.AND.push({
+        OR: [
+          { trackingId: null },
+          { trackingId: "" },
+          { trackingId: "PENDING" },
+        ],
+      });
+    }
+    if (from) where.createdAt = { ...(where.createdAt || {}), gte: new Date(from) };
+    if (to) {
+      const end = new Date(to);
+      end.setHours(23, 59, 59, 999);
+      where.createdAt = { ...(where.createdAt || {}), lte: end };
+    }
 
-    const [orders, totalCount] = await Promise.all([
+    const [orders, totalCount, statusGroups, unshippedCount] = await Promise.all([
       prisma.order.findMany({
         where,
         include: {
@@ -62,7 +84,33 @@ export async function GET(req: Request) {
         take: limit,
       }),
       prisma.order.count({ where }),
+      prisma.order.groupBy({ where: {}, by: ["status"], _count: { _all: true } }),
+      prisma.order.count({
+        where: {
+          status: { in: ["PENDING", "CONFIRMED"] },
+          OR: [{ trackingId: null }, { trackingId: "" }, { trackingId: "PENDING" }],
+        },
+      }),
     ]);
+
+    const counts = {
+      pending: 0,
+      confirmed: 0,
+      shipped: 0,
+      delivered: 0,
+      cancelled: 0,
+      needsShipping: unshippedCount,
+      total: 0,
+    };
+    for (const g of statusGroups) {
+      const n = g._count._all;
+      counts.total += n;
+      if (g.status === "PENDING") counts.pending = n;
+      else if (g.status === "CONFIRMED") counts.confirmed = n;
+      else if (g.status === "SHIPPED") counts.shipped = n;
+      else if (g.status === "DELIVERED") counts.delivered = n;
+      else if (g.status === "CANCELLED") counts.cancelled = n;
+    }
 
     const ordersWithActualCost = orders.map((order) => {
       const totalWeight = order.orderitem.reduce((sum, item) => {
@@ -77,12 +125,13 @@ export async function GET(req: Request) {
       };
     });
 
-    return NextResponse.json({
+        return NextResponse.json({
       orders: ordersWithActualCost,
       totalCount,
       page,
       totalPages: Math.ceil(totalCount / limit),
-    });
+      counts,
+    });
   } catch (error: any) {
     console.error("ORDERS GET ERROR:", error);
     return NextResponse.json(
