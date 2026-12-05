@@ -31,13 +31,62 @@ function withTimeouts(url: string): string {
   return `${url}${separator}${options.join("&")}`;
 }
 
+/**
+ * Turn a connection string into whatever the MariaDB adapter accepts. For
+ * hosts that do not need TLS (local MySQL, Railway without SSL) we keep the
+ * string form so timeouts are appended as query params. For hosts that require
+ * TLS (TiDB Cloud, and anything carrying an `sslaccept`/`ssl` param) the
+ * adapter ignores those query params, so we build a config object with an
+ * explicit `ssl` block instead.
+ */
+function toAdapterConfig(url: string): string | Record<string, unknown> {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return withTimeouts(url);
+  }
+  const sslParam =
+    parsed.searchParams.get("sslaccept") || parsed.searchParams.get("ssl");
+  const wantsSsl =
+    !!sslParam &&
+    sslParam.toLowerCase() !== "false" &&
+    sslParam !== "0";
+  if (!wantsSsl) return withTimeouts(url);
+
+  const config: Record<string, unknown> = {
+    host: parsed.hostname,
+    port: Number(parsed.port || 3306),
+    user: decodeURIComponent(parsed.username),
+    password: decodeURIComponent(parsed.password),
+    database: parsed.pathname.replace(/^\//, "") || undefined,
+    connectTimeout: Number(CONNECT_TIMEOUT_MS),
+    acquireTimeout: Number(ACQUIRE_TIMEOUT_MS),
+    ssl: {
+      rejectUnauthorized:
+        sslParam.toLowerCase() === "strict" ||
+        sslParam.toLowerCase() === "true",
+    },
+  };
+  for (const [key, value] of parsed.searchParams) {
+    if (
+      ["sslaccept", "ssl", "connectTimeout", "acquireTimeout", "prepareCacheLength"].includes(
+        key,
+      )
+    )
+      continue;
+    config[key] = value;
+  }
+  return config;
+}
+
 function createPrismaClient() {
   const url = process.env.DATABASE_URL;
   if (!url) {
     throw new Error("DATABASE_URL is not set");
   }
   return new PrismaClient({
-    adapter: new PrismaMariaDb(withTimeouts(url)),
+    adapter: new PrismaMariaDb(toAdapterConfig(url)),
     log: ["error"],
     errorFormat: "pretty",
   });

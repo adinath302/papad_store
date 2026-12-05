@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import crypto from "node:crypto";
-import { loadEnv, parseDatabaseUrl, fail } from "../scripts/_env.mjs";
+import { loadEnv, parseDatabaseUrl, buildAdapterConfig, fail } from "../scripts/_env.mjs";
 
 loadEnv();
 
@@ -25,7 +25,9 @@ async function main() {
     `\nSeeding ${target.host}:${target.port}/${target.database} as ${target.user}\n`,
   );
 
-  const prisma = new PrismaClient({ adapter: new PrismaMariaDb(process.env.DATABASE_URL) });
+  const prisma = new PrismaClient({
+    adapter: new PrismaMariaDb(buildAdapterConfig(process.env.DATABASE_URL)),
+  });
 
   try {
     const existing = await prisma.user.findUnique({ where: { email: OWNER_EMAIL } });
@@ -72,10 +74,12 @@ async function main() {
             stock: 25,
             weight: 500,
             productType: "weight",
-            productvariant: [
-              { label: "250g", price: 90, weight: 250 },
-              { label: "500g", price: 160, weight: 500 },
-            ],
+            productvariant: {
+              create: [
+                { label: "250g", price: 90, weight: 250 },
+                { label: "500g", price: 160, weight: 500 },
+              ],
+            },
           },
         });
         console.log("✔ Created 1 demo product with two variants");

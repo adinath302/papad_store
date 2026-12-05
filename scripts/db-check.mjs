@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { loadEnv, parseDatabaseUrl, fail } from "./_env.mjs";
+import { loadEnv, parseDatabaseUrl, buildAdapterConfig, fail } from "./_env.mjs";
 
 loadEnv();
 
@@ -12,7 +12,9 @@ async function main() {
   const target = parseDatabaseUrl(process.env.DATABASE_URL);
   console.log(`\n${target.host}:${target.port}/${target.database}\n`);
 
-  const prisma = new PrismaClient({ adapter: new PrismaMariaDb(process.env.DATABASE_URL) });
+  const prisma = new PrismaClient({
+    adapter: new PrismaMariaDb(buildAdapterConfig(process.env.DATABASE_URL)),
+  });
   const started = Date.now();
   try {
     const [users, admins, products, variants, orders] = await Promise.all([

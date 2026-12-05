@@ -6,6 +6,7 @@ import path from "node:path";
  * Existing environment variables always win, so `DATABASE_URL=... npm run ...`
  * overrides the files.
  */
+
 export function loadEnv(files = [".env.local", ".env"]) {
   const root = process.cwd();
   for (const file of files) {
@@ -41,6 +42,52 @@ export function parseDatabaseUrl(url) {
     database: parsed.pathname.replace(/^\//, ""),
     hostIsLoopback: ["localhost", "127.0.0.1", "::1"].includes(parsed.hostname),
   };
+}
+
+/**
+ * Build whatever @prisma/adapter-mariadb accepts from a connection string.
+ * Hosts that require TLS (TiDB Cloud and anything carrying an `sslaccept`/`ssl`
+ * query param) cannot be reached through the string form, because the mariadb
+ * driver ignores those params and opens a plain socket. For those we return a
+ * config object with an explicit `ssl` block. Everything else keeps the string
+ * form (timeouts stay as query params).
+ */
+export function buildAdapterConfig(url) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  const sslParam =
+    parsed.searchParams.get("sslaccept") || parsed.searchParams.get("ssl");
+  const wantsSsl =
+    !!sslParam && sslParam.toLowerCase() !== "false" && sslParam !== "0";
+  if (!wantsSsl) return url;
+
+  const config = {
+    host: parsed.hostname,
+    port: Number(parsed.port || 3306),
+    user: decodeURIComponent(parsed.username),
+    password: decodeURIComponent(parsed.password),
+    database: parsed.pathname.replace(/^\//, "") || undefined,
+    connectTimeout: 20000,
+    acquireTimeout: 30000,
+    ssl: {
+      rejectUnauthorized:
+        sslParam.toLowerCase() === "strict" || sslParam.toLowerCase() === "true",
+    },
+  };
+  for (const [key, value] of parsed.searchParams) {
+    if (
+      ["sslaccept", "ssl", "connectTimeout", "acquireTimeout", "prepareCacheLength"].includes(
+        key,
+      )
+    )
+      continue;
+    config[key] = value;
+  }
+  return config;
 }
 
 export function fail(message) {
