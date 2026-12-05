@@ -277,9 +277,15 @@ export default function ProductsTab({ products, isOwner, hasPerm, onProductChang
   const deleteProduct = async (id: string) => {
     const res = await fetchCsrf(`/api/products/${id}`, { method: "DELETE" });
     if (res.ok) {
+      toast("Product deleted", "success");
       onProductChange();
     } else {
-      toast("Failed to delete product", "error");
+      let message = "Failed to delete product";
+      try {
+        const err = await res.json();
+        message = err?.error || err?.details || message;
+      } catch {}
+      toast(message, "error");
     }
   };
 
@@ -452,7 +458,8 @@ export default function ProductsTab({ products, isOwner, hasPerm, onProductChang
                   >
                     {addingImageUrls ? "Adding..." : "Add by URL"}
                   </button>
-                </div>
+                </div>
+
               </div>
             )}
 

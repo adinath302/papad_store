@@ -100,14 +100,16 @@ export async function DELETE(
       );
     }
 
-    await prisma.wishlistitem.deleteMany({ where: { productId: id } });
-    await prisma.review.deleteMany({ where: { productId: id } });
-    await prisma.recentlyviewed.deleteMany({ where: { productId: id } });
-    await prisma.stocknotification.deleteMany({ where: { productId: id } });
-    await prisma.productimage.deleteMany({ where: { productId: id } });
-    await prisma.productvariant.deleteMany({ where: { productId: id } });
-    await prisma.cartitem.deleteMany({ where: { productId: id } });
-    await prisma.product.delete({ where: { id } });
+    await prisma.$transaction([
+      prisma.wishlistitem.deleteMany({ where: { productId: id } }),
+      prisma.review.deleteMany({ where: { productId: id } }),
+      prisma.recentlyviewed.deleteMany({ where: { productId: id } }),
+      prisma.stocknotification.deleteMany({ where: { productId: id } }),
+      prisma.productimage.deleteMany({ where: { productId: id } }),
+      prisma.productvariant.deleteMany({ where: { productId: id } }),
+      prisma.cartitem.deleteMany({ where: { productId: id } }),
+      prisma.product.delete({ where: { id } }),
+    ]);
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
