@@ -274,19 +274,29 @@ export default function ProductsTab({ products, isOwner, hasPerm, onProductChang
     }
   };
 
-  const deleteProduct = async (id: string) => {
-    const res = await fetchCsrf(`/api/products/${id}`, { method: "DELETE" });
+  const deleteProduct = async (id: string, force = false) => {
+    const url = force ? `/api/products/${id}?force=1` : `/api/products/${id}`;
+    const res = await fetchCsrf(url, { method: "DELETE" });
     if (res.ok) {
       toast("Product deleted", "success");
       onProductChange();
-    } else {
-      let message = "Failed to delete product";
-      try {
-        const err = await res.json();
-        message = err?.error || err?.details || message;
-      } catch {}
-      toast(message, "error");
+      return;
     }
+    let message = "Failed to delete product";
+    try {
+      const err = await res.json();
+      message = err?.error || err?.details || message;
+    } catch {}
+    if (!force && message.toLowerCase().includes("ordered") && isOwner) {
+      const ok = window.confirm(
+        "This product has been ordered. Force delete will also remove it from order history. Continue?",
+      );
+      if (ok) {
+        await deleteProduct(id, true);
+        return;
+      }
+    }
+    toast(message, "error");
   };
 
   return (

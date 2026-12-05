@@ -92,15 +92,24 @@ export async function DELETE(
 
     const { id } = await params;
 
+    const force = new URL(_req.url).searchParams.get("force") === "1";
     const ordered = await prisma.orderitem.count({ where: { productId: id } });
-    if (ordered > 0) {
+    if (ordered > 0 && !force) {
       return NextResponse.json(
-        { error: "Cannot delete a product that has been ordered. Hide it by setting stock to 0 instead." },
+        { error: "Cannot delete a product that has been ordered. Hide it by setting stock to 0 instead, or use force delete (owner only)." },
         { status: 409 },
+      );
+    }
+    if (ordered > 0 && force && !isOwner(currentUser.email)) {
+      return NextResponse.json(
+        { error: "Only the owner can force-delete an ordered product." },
+        { status: 403 },
       );
     }
 
     await prisma.$transaction([
+      prisma.refund.deleteMany({ where: { order: { orderitem: { some: { productId: id } } } } }),
+      prisma.orderitem.deleteMany({ where: { productId: id } }),
       prisma.wishlistitem.deleteMany({ where: { productId: id } }),
       prisma.review.deleteMany({ where: { productId: id } }),
       prisma.recentlyviewed.deleteMany({ where: { productId: id } }),
