@@ -13,6 +13,16 @@ export function getRazorpay(): Razorpay {
   }
 
   if (!client) {
+    if (
+      process.env.NODE_ENV === "production" &&
+      key_id.startsWith("rzp_test_")
+    ) {
+      console.warn(
+        "[razorpay] RAZORPAY_KEY_ID is a TEST key (rzp_test_…) in production: " +
+          "Checkout will run in Test Mode and no real money will be charged. " +
+          "Switch to a LIVE key (rzp_live_…) to accept real payments.",
+      );
+    }
     client = new Razorpay({ key_id, key_secret });
   }
 

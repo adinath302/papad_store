@@ -61,6 +61,22 @@ for (const group of ["required", "recommended", "optional"]) {
 }
 
 // Value-level checks that throw at runtime or break production silently.
+const rzpKey = results.find((r) => r.key === "RAZORPAY_KEY_ID")?.value;
+if (rzpKey) {
+  if (rzpKey.startsWith("rzp_test_")) {
+    console.log(
+      "\n  ! RAZORPAY_KEY_ID is a TEST key (rzp_test_…). Razorpay Checkout will show\n" +
+        "    \"Test Mode\" and no real money will be charged. For a live store, use a\n" +
+        "    LIVE key (rzp_live_…) from Razorpay Dashboard → Settings → API Keys\n" +
+        "    (live keys are issued after KYC/activation is complete).",
+    );
+  } else if (!rzpKey.startsWith("rzp_live_")) {
+    console.log(
+      "\n  ! RAZORPAY_KEY_ID does not look like a Razorpay key (expected rzp_test_ or rzp_live_).",
+    );
+  }
+}
+
 const dbUrl = results.find((r) => r.key === "DATABASE_URL")?.value;
 if (dbUrl) {
   try {
