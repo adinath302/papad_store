@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
 import { logActivity, checkLowStock } from "@/lib/activity";
 import { sendAdminOrderStatusUpdate, sendCustomerOrderStatusUpdate, resolveCustomerEmail, buildOrderEmailData } from "@/lib/email";
-import { getRazorpay } from "@/lib/razorpay";
+import { isCashfreeConfigured, cashfreeRequest } from "@/lib/cashfree";
 
 export const runtime = "nodejs";
 
@@ -50,14 +50,19 @@ export async function POST(req: Request) {
     }
 
     // For online payments, attempt refund FIRST — if it fails, don't cancel the order
-    let razorpayRefundId: string | null = null;
+    let cashfreeRefundId: string | null = null;
 
-    if (order.razorpayPaymentId && order.paymentType !== "COD") {
+    if (order.cashfreeOrderId && order.paymentType !== "COD") {
       try {
-        const refund = await getRazorpay().payments.refund(order.razorpayPaymentId, {
-          amount: order.totalAmount * 100,
+        const refundId = `refund_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const cfRefund = await cashfreeRequest(`/orders/${encodeURIComponent(order.cashfreeOrderId)}/refunds`, {
+          method: "POST",
+          body: JSON.stringify({
+            refund_amount: order.totalAmount,
+            refund_id: refundId,
+          }),
         });
-        razorpayRefundId = refund.id;
+        cashfreeRefundId = cfRefund?.cf_refund_id ? String(cfRefund.cf_refund_id) : refundId;
       } catch (refundError: any) {
         console.error("Refund failed:", refundError);
         return NextResponse.json(
@@ -86,12 +91,12 @@ export async function POST(req: Request) {
         });
       }
 
-      if (razorpayRefundId) {
+      if (cashfreeRefundId) {
         await tx.refund.create({
           data: {
             orderId: order.id,
             amount: order.totalAmount,
-            razorpayRefundId,
+            cashfreeRefundId,
             status: "PROCESSED",
           },
         });

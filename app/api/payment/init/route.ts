@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { validateCsrfToken } from "@/lib/csrf";
 import {
-  getRazorpay,
-  getRazorpayKeyId,
-  isRazorpayConfigured,
-} from "@/lib/razorpay";
+  isCashfreeConfigured,
+  getCashfreeAppId,
+  getCashfreeMode,
+  cashfreeRequest,
+} from "@/lib/cashfree";
 import { prisma } from "@/lib/prisma";
 import { calculateShippingFee } from "@/lib/shipping";
 
@@ -20,11 +21,11 @@ export async function POST(req: Request) {
   const cookieStore = await cookies();
   const userId = cookieStore.get("userId")?.value;
 
-  if (!isRazorpayConfigured()) {
+  if (!isCashfreeConfigured()) {
     return NextResponse.json(
       {
         error:
-          "Razorpay not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in .env",
+          "Online payments are not configured. Set CASHFREE_APP_ID and CASHFREE_SECRET_KEY in .env",
       },
       { status: 501 },
     );
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const { state, items: clientItems, couponCode } = body;
+    const { state, items: clientItems, couponCode, fullName, email, phone } = body;
 
     if (!clientItems || !Array.isArray(clientItems) || clientItems.length === 0) {
       return NextResponse.json({ error: "Cart is empty" }, { status: 400 });
@@ -104,26 +105,40 @@ export async function POST(req: Request) {
       }
     }
 
-    const receipt = `rcpt_${Date.now()}`;
+    const orderId = `order_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const customerPhone = String(phone || "").replace(/\s/g, "").replace(/^\+91/, "").replace(/^0/, "");
+    const customerEmail = String(email || "").trim() || "customer@example.com";
+    const customerName = String(fullName || "").trim() || "Customer";
 
-    const razorpayOrder = await getRazorpay().orders.create({
-      amount: totalAmount * 100,
-      currency: "INR",
-      receipt,
-      notes: {
-        userId: userId || "guest",
-      },
+    const cfOrder = await cashfreeRequest<any>("/orders", {
+      method: "POST",
+      body: JSON.stringify({
+        order_id: orderId,
+        order_amount: totalAmount,
+        order_currency: "INR",
+        customer_details: {
+          customer_id: userId || `guest_${Date.now()}`,
+          customer_name: customerName,
+          customer_email: customerEmail,
+          customer_phone: customerPhone || "9999999999",
+        },
+        order_meta: {
+          return_url: `${process.env.NEXT_PUBLIC_BASE_URL || ""}/order-confirmation?order_id={order_id}`,
+        },
+      }),
     });
 
     return NextResponse.json({
-      razorpayOrderId: razorpayOrder.id,
-      amount: razorpayOrder.amount,
-      currency: razorpayOrder.currency,
-      key: getRazorpayKeyId(),
+      cashfreeOrderId: cfOrder.order_id || orderId,
+      paymentSessionId: cfOrder.payment_session_id,
+      amount: Math.round(totalAmount * 100),
+      currency: "INR",
+      appId: getCashfreeAppId(),
+      mode: getCashfreeMode(),
       shippingCost,
     });
   } catch (error: any) {
-    console.error("RAZORPAY INIT ERROR:", error);
+    console.error("CASHFREE INIT ERROR:", error);
     return NextResponse.json(
       { error: error?.message || "Failed to initiate payment" },
       { status: 500 },

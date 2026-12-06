@@ -4,17 +4,17 @@ import type { NextConfig } from "next";
 // only while developing. Production must not allow it.
 const scriptSrc =
   process.env.NODE_ENV === "production"
-    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.razorpay.com https://checkout.razorpay.com"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.razorpay.com https://checkout.razorpay.com";
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://sdk.cashfree.com https://*.cashfree.com"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://sdk.cashfree.com https://*.cashfree.com";
 
 const csp = [
   "default-src 'self'",
   scriptSrc,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://res.cloudinary.com https://*.razorpay.com",
+  "img-src 'self' data: blob: https://res.cloudinary.com https://*.cashfree.com",
   "font-src 'self'",
-  "connect-src 'self' https://res.cloudinary.com https://api.cloudinary.com https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com",
-  "frame-src https://*.razorpay.com https://api.razorpay.com https://checkout.razorpay.com",
+  "connect-src 'self' https://res.cloudinary.com https://api.cloudinary.com https://api.cashfree.com https://sandbox.cashfree.com https://*.cashfree.com",
+  "frame-src https://*.cashfree.com",
   "base-uri 'self'",
 ].join("; ");
 

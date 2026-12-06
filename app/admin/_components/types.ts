@@ -30,7 +30,7 @@ export type Refund = {
   orderId: string;
   amount: number;
   reason: string | null;
-  razorpayRefundId: string | null;
+  cashfreeRefundId: string | null;
   status: string;
   createdAt: string;
 };
@@ -54,7 +54,7 @@ export type Order = {
   pincode: string;
   trackingId: string | null;
   courierName: string | null;
-  razorpayPaymentId: string | null;
+  cashfreePaymentId: string | null;
   createdAt: string;
   user: { id: string; name: string | null; email: string } | null;
   orderitem: OrderItem[];

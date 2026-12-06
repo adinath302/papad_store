@@ -23,7 +23,7 @@ type Refund = {
   amount: number;
   reason: string | null;
   status: string;
-  razorpayRefundId: string | null;
+  cashfreeRefundId: string | null;
   createdAt: string;
 };
 
@@ -41,7 +41,7 @@ type Order = {
   state: string;
   pincode: string;
   paymentType: string;
-  razorpayPaymentId: string | null;
+  cashfreePaymentId: string | null;
   courierName: string | null;
   trackingId: string | null;
   createdAt: string;
@@ -263,11 +263,11 @@ export default function OrderDetailPage() {
                   ? "Cash on Delivery"
                   : order.paymentType}
               </p>
-              {order.razorpayPaymentId && (
-                <p className="font-mono text-xs text-stone-400 break-all">
-                  Payment ID: {order.razorpayPaymentId}
-                </p>
-              )}
+                             {order.cashfreePaymentId && (
+                 <p className="font-mono text-xs text-stone-400 break-all">
+                   Payment ID: {order.cashfreePaymentId}
+                 </p>
+               )}
             </div>
           </div>
 
@@ -327,9 +327,9 @@ export default function OrderDetailPage() {
                     <span className="text-stone-400">Reason:</span> {r.reason}
                   </p>
                 )}
-                {r.razorpayRefundId && (
+                {r.cashfreeRefundId && (
                   <p className="font-mono text-xs text-stone-400 break-all">
-                    Refund ID: {r.razorpayRefundId}
+                    Refund ID: {r.cashfreeRefundId}
                   </p>
                 )}
                 <p className="text-xs text-stone-400">

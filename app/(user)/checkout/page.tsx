@@ -220,10 +220,13 @@ export default function CheckoutPage() {
     setCouponError("");
   };
 
-  const handleRazorpayPayment = useCallback(async () => {
+  const handleCashfreePayment = useCallback(async () => {
     try {
       const body: any = {
         state: form.state,
+        fullName: form.fullName,
+        email: form.email,
+        phone: form.phone,
         items: items.map((item) => ({
           productId: item.product.id,
           variantId: item.variantId || null,
@@ -246,7 +249,7 @@ export default function CheckoutPage() {
       }
 
       const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
       script.onerror = () => {
         toast(
           "Could not load the payment gateway. Check your connection and try again.",
@@ -256,20 +259,25 @@ export default function CheckoutPage() {
       };
       script.onload = () => {
         try {
-          const options = {
-            key: initData.key,
-            amount: initData.amount,
-            currency: initData.currency,
-            name: "The Papad Co.",
-            description: `Order for ${form.fullName}`,
-            order_id: initData.razorpayOrderId,
-            handler: async function (response: any) {
+          const cashfree = (window as any).Cashfree({ mode: initData.mode || "sandbox" });
+          cashfree
+            .checkout({
+              paymentSessionId: initData.paymentSessionId,
+              redirectTarget: "_modal",
+            })
+            .then(async (result: any) => {
+              if (result && result.error) {
+                toast(result.error.message || "Payment failed. Please try again.", "error");
+                setPlacing(false);
+                return;
+              }
+              // Payment attempted; verify server-side.
               try {
                 const checkoutBody: any = {
                   ...form,
-                  razorpayOrderId: response.razorpay_order_id,
-                  razorpayPaymentId: response.razorpay_payment_id,
-                  razorpaySignature: response.razorpay_signature,
+                  paymentType: "Cashfree",
+                  cashfreeOrderId: initData.cashfreeOrderId,
+                  cashfreePaymentId: null,
                 };
                 if (appliedCoupon) {
                   checkoutBody.couponCode = appliedCoupon.code;
@@ -315,28 +323,11 @@ export default function CheckoutPage() {
                 );
                 setPlacing(false);
               }
-            },
-            modal: {
-              ondismiss: function () {
-                setPlacing(false);
-              },
-            },
-            prefill: {
-              name: form.fullName,
-              email: form.email,
-              contact: form.phone,
-            },
-            theme: {
-              color: "#065f46",
-            },
-          };
-
-          const rzp = new (window as any).Razorpay(options);
-          rzp.on("payment.failed", function () {
-            toast("Payment failed. Please try again.", "error");
-            setPlacing(false);
-          });
-          rzp.open();
+            })
+            .catch(() => {
+              toast("Could not open the payment window. Please try again.", "error");
+              setPlacing(false);
+            });
         } catch {
           toast("Could not open the payment window. Please try again.", "error");
           setPlacing(false);
@@ -380,8 +371,8 @@ export default function CheckoutPage() {
 
     setPlacing(true);
 
-    if (form.paymentType === "Razorpay") {
-      await handleRazorpayPayment();
+    if (form.paymentType === "Cashfree") {
+      await handleCashfreePayment();
       return;
     }
 
@@ -696,8 +687,8 @@ export default function CheckoutPage() {
                       <input
                         type="radio"
                         name="paymentType"
-                        value="Razorpay"
-                        checked={form.paymentType === "Razorpay"}
+                        value="Cashfree"
+                        checked={form.paymentType === "Cashfree"}
                         onChange={(e) =>
                           setForm({ ...form, paymentType: e.target.value })
                         }

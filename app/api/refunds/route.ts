@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { validateCsrfToken } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
-import { getRazorpay, isRazorpayConfigured } from "@/lib/razorpay";
+import { isCashfreeConfigured, cashfreeRequest } from "@/lib/cashfree";
 import { logActivity } from "@/lib/activity";
 import { cookies } from "next/headers";
 
@@ -42,11 +42,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    if (!order.razorpayPaymentId) {
-      return NextResponse.json({ error: "Order has no Razorpay payment ID" }, { status: 400 });
+    if (!order.cashfreeOrderId) {
+      return NextResponse.json({ error: "Order has no Cashfree order ID" }, { status: 400 });
     }
 
-    if (!isRazorpayConfigured()) {
+    if (!isCashfreeConfigured()) {
       return NextResponse.json(
         { error: "Online payments are not configured" },
         { status: 501 },
@@ -61,14 +61,21 @@ export async function POST(req: Request) {
     if (!Number.isFinite(amountPaise) || amountPaise < 100) {
       return NextResponse.json({ error: "Invalid refund amount" }, { status: 400 });
     }
-    const razorpayRefund = await getRazorpay().payments.refund(order.razorpayPaymentId, { amount: amountPaise });
+    const refundId = `refund_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const cfRefund = await cashfreeRequest(`/orders/${encodeURIComponent(order.cashfreeOrderId)}/refunds`, {
+      method: "POST",
+      body: JSON.stringify({
+        refund_amount: Number(amount),
+        refund_id: refundId,
+      }),
+    });
 
     const refund = await prisma.refund.create({
       data: {
         orderId,
         amount,
         reason: reason || null,
-        razorpayRefundId: razorpayRefund.id,
+        cashfreeRefundId: cfRefund?.cf_refund_id ? String(cfRefund.cf_refund_id) : refundId,
         status: "PROCESSED",
       },
     });

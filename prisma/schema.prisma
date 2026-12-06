@@ -51,8 +51,8 @@ model order {
   city              String
   state             String
   pincode           String
-  razorpayOrderId   String?
-  razorpayPaymentId String?
+  cashfreeOrderId   String?
+  cashfreePaymentId String?
   courierName       String?
   trackingId        String?
   shiprocketShipmentId Int?
@@ -187,7 +187,7 @@ model refund {
   orderId         String
   amount          Int
   reason          String?
-  razorpayRefundId String?
+  cashfreeRefundId String?
   status          String   @default("PENDING")
   createdAt       DateTime @default(now())
   order           order    @relation(fields: [orderId], references: [id], map: "Refund_orderId_fkey")

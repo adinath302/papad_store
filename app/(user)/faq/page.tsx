@@ -33,7 +33,7 @@ const faqs = [
   },
   {
     q: "What payment methods do you accept?",
-    a: "We accept all major payment methods via Razorpay — credit/debit cards, UPI (GPay, PhonePe, Paytm), net banking, and Cash on Delivery (COD) for select locations.",
+    a: "We accept all major payment methods via Cashfree — credit/debit cards, UPI (GPay, PhonePe, Paytm), net banking, and Cash on Delivery (COD) for select locations.",
   },
   {
     q: "How long does delivery take?",

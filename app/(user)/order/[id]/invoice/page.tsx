@@ -157,9 +157,9 @@ export default async function InvoicePage({
                   ? "Cash on Delivery"
                   : order.paymentType}
               </p>
-              {order.razorpayPaymentId && (
+              {order.cashfreePaymentId && (
                 <p className="text-xs text-stone-400 font-mono mt-1 break-all">
-                  {order.razorpayPaymentId}
+                  {order.cashfreePaymentId}
                 </p>
               )}
             </div>

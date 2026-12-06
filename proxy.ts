@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 /**
  * A nonce-based Content-Security-Policy is the fix for `script-src
  * 'unsafe-inline'`, but switching it on in one step would break any inline
- * script the enforcement policy currently tolerates (Razorpay checkout in
+ * script the enforcement policy currently tolerates (Cashfree checkout in
  * particular). It is therefore emitted as a REPORT-ONLY policy: browsers enforce
  * nothing, violations are collected at /api/csp-report, and the enforcing policy
  * can be replaced once that report is clean.

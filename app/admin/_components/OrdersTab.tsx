@@ -232,7 +232,7 @@ export default function OrdersTab({ isOwner, hasPerm, onOrderChange }: OrdersTab
   };
 
   const handleRefund = async (order: Order) => {
-    if (!order.razorpayPaymentId) return;
+    if (!order.cashfreePaymentId) return;
     setProcessingRefund(order.id);
     try {
       const res = await fetchCsrf("/api/refunds", {
@@ -327,7 +327,7 @@ export default function OrdersTab({ isOwner, hasPerm, onOrderChange }: OrdersTab
           >
             <option value="">All Payments</option>
             <option value="COD">COD</option>
-            <option value="RAZORPAY">Online</option>
+                         <option value="Cashfree">Online</option>
           </select>
           <input type="date" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setCurrentPage(1); }}
             className="px-2.5 py-2 border border-stone-200 rounded-lg md:rounded-xl text-xs outline-none focus:border-stone-400 bg-white" />
@@ -435,7 +435,7 @@ export default function OrdersTab({ isOwner, hasPerm, onOrderChange }: OrdersTab
                     const actualCost = order.actualShippingCost ?? 0;
                     const diff = order.shippingCost - actualCost;
                     const hasRefund = order.refund && order.refund.length > 0;
-                    const canRefund = order.paymentType !== "COD" && order.razorpayPaymentId && (order.status === "DELIVERED" || order.status === "CANCELLED") && !hasRefund;
+                                         const canRefund = order.paymentType !== "COD" && order.cashfreePaymentId && (order.status === "DELIVERED" || order.status === "CANCELLED") && !hasRefund;
                     return (
                     <tr key={order.id} className="border-b border-stone-100 last:border-0 hover:bg-stone-50">
                       <td className="px-5 py-4">
@@ -587,7 +587,7 @@ export default function OrdersTab({ isOwner, hasPerm, onOrderChange }: OrdersTab
                   const actualCost = order.actualShippingCost ?? 0;
                   const diff = order.shippingCost - actualCost;
                   const hasRefund = order.refund && order.refund.length > 0;
-                  const canRefund = order.paymentType !== "COD" && order.razorpayPaymentId && (order.status === "DELIVERED" || order.status === "CANCELLED") && !hasRefund;
+                                       const canRefund = order.paymentType !== "COD" && order.cashfreePaymentId && (order.status === "DELIVERED" || order.status === "CANCELLED") && !hasRefund;
                   return (
                     <div key={order.id} className="p-3 space-y-2">
                       <div className="flex items-start justify-between gap-2">
@@ -739,7 +739,7 @@ export default function OrdersTab({ isOwner, hasPerm, onOrderChange }: OrdersTab
       )}
 
       {refundModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => { setRefundModal(null); setRefundReason(""); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => { setRefundModal(null); setRefundReason(""); }}>
           <div className="bg-white rounded-2xl shadow-xl max-w-md w-full mx-4 p-6" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-lg font-bold text-stone-900 mb-2">Process Refund</h3>
             <p className="text-sm text-stone-500 mb-4">Order #{refundModal.id.slice(0, 8)}</p>

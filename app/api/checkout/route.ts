@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { validateCsrfToken } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
-import { isRazorpayConfigured } from "@/lib/razorpay";
+import { isCashfreeConfigured, cashfreeRequest } from "@/lib/cashfree";
 import crypto from "crypto";
 import { sendAdminOrderNotification, sendCustomerOrderConfirmation, resolveCustomerEmail, buildOrderEmailData } from "@/lib/email";
 import { calculateShippingFee } from "@/lib/shipping";
@@ -30,15 +30,14 @@ export async function POST(req: Request) {
       state,
       pincode,
       paymentType,
-      razorpayOrderId,
-      razorpayPaymentId,
-      razorpaySignature,
+      cashfreeOrderId,
+      cashfreePaymentId,
       items: clientItems,
       shippingMethod,
       couponCode,
     } = body;
 
-    if (paymentType && !["COD", "Razorpay"].includes(paymentType)) {
+    if (paymentType && !["COD", "Cashfree"].includes(paymentType)) {
       return Response.json({ error: "Invalid payment method" }, { status: 400 });
     }
 
@@ -64,43 +63,62 @@ export async function POST(req: Request) {
       return Response.json({ error: "Invalid email address" }, { status: 400 });
     }
 
-    if (paymentType === "Razorpay") {
-      if (!isRazorpayConfigured()) {
+    if (paymentType === "Cashfree") {
+      if (!isCashfreeConfigured()) {
         return Response.json(
           { error: "Online payments are not configured" },
           { status: 501 },
         );
       }
-      if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+      if (!cashfreeOrderId) {
         return Response.json(
           { error: "Missing payment verification details" },
           { status: 400 },
         );
       }
 
-      const secret = process.env.RAZORPAY_KEY_SECRET || "";
-      const generatedSignature = crypto
-        .createHmac("sha256", secret)
-        .update(`${razorpayOrderId}|${razorpayPaymentId}`)
-        .digest("hex");
-
-      if (generatedSignature !== razorpaySignature) {
+      // Verify the payment server-side with Cashfree.
+      let cfOrder: any;
+      try {
+        cfOrder = await cashfreeRequest(`/orders/${encodeURIComponent(cashfreeOrderId)}`);
+      } catch (e: any) {
         return Response.json(
-          { error: "Payment verification failed" },
+          { error: e?.message || "Payment verification failed" },
           { status: 400 },
         );
       }
 
+      if (cfOrder?.order_status !== "PAID") {
+        return Response.json(
+          { error: "Payment not completed" },
+          { status: 400 },
+        );
+      }
+
+      // Fetch the successful payment id for record-keeping.
+      let paymentId = cashfreePaymentId || null;
+      try {
+        const payments = await cashfreeRequest<any[]>(`/orders/${encodeURIComponent(cashfreeOrderId)}/payments`);
+        const success = Array.isArray(payments)
+          ? payments.find((p: any) => p.payment_status === "SUCCESS")
+          : null;
+        if (success?.cf_payment_id) paymentId = String(success.cf_payment_id);
+      } catch {
+        // Non-fatal; keep provided id.
+      }
+
       const duplicate = await prisma.order.findFirst({
-        where: { razorpayPaymentId },
+        where: { cashfreePaymentId: paymentId || undefined },
         select: { id: true },
       });
-      if (duplicate) {
+      if (duplicate && paymentId) {
         return Response.json(
           { error: "This payment has already been used" },
           { status: 400 },
         );
       }
+      // stash for later use
+      (body as any).__cashfreePaymentId = paymentId;
     }
 
     if (!clientItems || !Array.isArray(clientItems) || clientItems.length === 0) {
@@ -194,11 +212,18 @@ export async function POST(req: Request) {
       }
     }
 
-    if (paymentType === "Razorpay") {
-      const { getRazorpay } = await import("@/lib/razorpay");
-      const rzpOrder = await getRazorpay().orders.fetch(razorpayOrderId);
-      const paidPaise = Number(rzpOrder.amount);
-      if (paidPaise !== totalAmount * 100) {
+    if (paymentType === "Cashfree") {
+      // Amount already verified via cfOrder.order_amount during verification above.
+      // Re-fetch to be safe and confirm amount matches.
+      try {
+        const cfOrder = await cashfreeRequest(`/orders/${encodeURIComponent(cashfreeOrderId)}`);
+        if (Number(cfOrder?.order_amount) !== totalAmount) {
+          return Response.json(
+            { error: "Paid amount does not match order total" },
+            { status: 400 },
+          );
+        }
+      } catch {
         return Response.json(
           { error: "Paid amount does not match order total" },
           { status: 400 },
@@ -228,7 +253,7 @@ export async function POST(req: Request) {
           shippingCost,
           shippingMethod: shippingMethod || null,
           totalAmount,
-          status: paymentType === "Razorpay" ? "CONFIRMED" : "PENDING",
+          status: paymentType === "Cashfree" ? "CONFIRMED" : "PENDING",
           fullName,
           email,
           phone,
@@ -237,8 +262,8 @@ export async function POST(req: Request) {
           city,
           state,
           pincode,
-          razorpayOrderId: razorpayOrderId || null,
-          razorpayPaymentId: razorpayPaymentId || null,
+          cashfreeOrderId: cashfreeOrderId || null,
+          cashfreePaymentId: (body as any).__cashfreePaymentId || cashfreePaymentId || null,
         },
       });
 

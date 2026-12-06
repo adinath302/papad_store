@@ -18,9 +18,8 @@ const RECOMMENDED = [
   ["SMTP_HOST", "Outgoing mail host"],
   ["SMTP_USER", "Mail account"],
   ["SMTP_PASS", "Mail app password (order + status emails are skipped without it)"],
-  ["RAZORPAY_KEY_ID", "Online payments"],
-  ["RAZORPAY_KEY_SECRET", "Online payments"],
-  ["RAZORPAY_WEBHOOK_SECRET", "Payment webhook verification"],
+  ["CASHFREE_APP_ID", "Online payments"],
+  ["CASHFREE_SECRET_KEY", "Online payments"],
   ["CLOUDINARY_CLOUD_NAME", "Product image uploads"],
   ["CLOUDINARY_API_KEY", "Product image uploads"],
   ["CLOUDINARY_API_SECRET", "Product image uploads"],
@@ -61,20 +60,11 @@ for (const group of ["required", "recommended", "optional"]) {
 }
 
 // Value-level checks that throw at runtime or break production silently.
-const rzpKey = results.find((r) => r.key === "RAZORPAY_KEY_ID")?.value;
-if (rzpKey) {
-  if (rzpKey.startsWith("rzp_test_")) {
-    console.log(
-      "\n  ! RAZORPAY_KEY_ID is a TEST key (rzp_test_…). Razorpay Checkout will show\n" +
-        "    \"Test Mode\" and no real money will be charged. For a live store, use a\n" +
-        "    LIVE key (rzp_live_…) from Razorpay Dashboard → Settings → API Keys\n" +
-        "    (live keys are issued after KYC/activation is complete).",
-    );
-  } else if (!rzpKey.startsWith("rzp_live_")) {
-    console.log(
-      "\n  ! RAZORPAY_KEY_ID does not look like a Razorpay key (expected rzp_test_ or rzp_live_).",
-    );
-  }
+const cfMode = results.find((r) => r.key === "CASHFREE_MODE")?.value;
+if (cfMode && cfMode !== "sandbox" && cfMode !== "production") {
+  console.log(
+    "\n  ! CASHFREE_MODE should be 'sandbox' or 'production' (got " + cfMode + ").",
+  );
 }
 
 const dbUrl = results.find((r) => r.key === "DATABASE_URL")?.value;

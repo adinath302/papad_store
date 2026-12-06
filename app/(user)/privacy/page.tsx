@@ -20,7 +20,7 @@ export default function PrivacyPage() {
               <li>Your name, email address, phone number</li>
               <li>Shipping address and billing details</li>
               <li>Order history and preferences</li>
-              <li>Payment information (processed securely via Razorpay — we never store card details)</li>
+              <li>Payment information (processed securely via Cashfree — we never store card details)</li>
             </ul>
           </section>
 
@@ -36,14 +36,14 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-lg font-semibold text-stone-900 mb-3">3. Data Protection</h2>
-            <p>We implement industry-standard security measures to protect your personal data. All transactions are encrypted via SSL. Payment data is handled directly by Razorpay, a PCI-DSS compliant payment gateway.</p>
+            <p>We implement industry-standard security measures to protect your personal data. All transactions are encrypted via SSL. Payment data is handled directly by Cashfree, a PCI-DSS compliant payment gateway.</p>
           </section>
 
           <section>
             <h2 className="text-lg font-semibold text-stone-900 mb-3">4. Third-Party Services</h2>
             <p>We use the following third-party services:</p>
             <ul className="list-disc pl-5 mt-2 space-y-1">
-              <li><strong>Razorpay</strong> — Payment processing</li>
+              <li><strong>Cashfree</strong> — Payment processing</li>
               <li><strong>Cloudinary</strong> — Image hosting and delivery</li>
               <li><strong>Google Analytics</strong> — Website analytics (optional, see cookie preferences)</li>
             </ul>
