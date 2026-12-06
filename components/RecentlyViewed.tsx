@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/ui/ImageWithSkeleton";
 import { fetchCsrf } from "@/lib/csrf-client";
 import { useSiteImages } from "@/lib/useSiteImages";
 

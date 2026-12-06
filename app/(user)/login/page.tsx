@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, Suspense } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/ImageWithSkeleton";
 import { motion } from "motion/react";
 import { useSiteImages } from "@/lib/useSiteImages";
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";

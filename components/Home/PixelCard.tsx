@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "motion/react";
-import Image from "next/image";
+import Image from "@/components/ui/ImageWithSkeleton";
 
 export default function PixelCard({ title, img }: { title: string; img: string }) {
   return (

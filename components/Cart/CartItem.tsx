@@ -1,6 +1,6 @@
 "use client"; // This is a client component
 
-import Image from "next/image";
+import Image from "@/components/ui/ImageWithSkeleton";
 import { Trash2, Plus, Minus, Loader2, Clock } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import { fetchCsrf } from "@/lib/csrf-client";

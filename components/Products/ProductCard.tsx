@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, memo, useEffect } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/ImageWithSkeleton";
 import Link from "next/link";
 import { Star, Loader2, Plus, Minus, Heart, Clock } from "lucide-react";
 import { addToGuestCart, isLoggedIn, notifyCartUpdate } from "@/lib/guest-cart";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/ImageWithSkeleton";
 import Link from "next/link";
 import { useSiteImages } from "@/lib/useSiteImages";
 

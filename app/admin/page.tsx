@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Package, ShoppingBag,
   LogOut, Shield, Tag, History, Image as ImageIcon,
 } from "lucide-react";
-import Image from "next/image";
+import Image from "@/components/ui/ImageWithSkeleton";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useToast } from "@/components/Toast/ToastProvider";

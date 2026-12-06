@@ -6,7 +6,7 @@ import {
   FileText, Hash, Link2, IndianRupee, Pencil, Upload,
   GripVertical, X,
 } from "lucide-react";
-import Image from "next/image";
+import Image from "@/components/ui/ImageWithSkeleton";
 import type { Product, ProductImage } from "./types";
 import { fetchCsrf } from "@/lib/csrf-client";
 import ConfirmDialog from "@/components/ConfirmDialog";

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/ui/ImageWithSkeleton";
 import { useCartCount } from "@/lib/cart-context";
 import { useSiteImages } from "@/lib/useSiteImages";
 

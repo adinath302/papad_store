@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { Truck, Award, Leaf, ShieldCheck, Sun, HandHeart, Package } from "lucide-react";
-import Image from "next/image";
+import Image from "@/components/ui/ImageWithSkeleton";
 import { useSiteImages } from "@/lib/useSiteImages";
 
 const pillars = [

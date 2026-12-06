@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Heart, ShoppingBag, Trash2, ArrowLeft, Loader2 } from "lucide-react";
 import { useSiteImages } from "@/lib/useSiteImages";
-import Image from "next/image";
+import Image from "@/components/ui/ImageWithSkeleton";
 import { fetchCsrf } from "@/lib/csrf-client";
 import { getGuestWishlist } from "@/lib/guest-wishlist";
 import { isLoggedIn } from "@/lib/guest-cart";

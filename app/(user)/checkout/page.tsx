@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
+import Image from "@/components/ui/ImageWithSkeleton";
 import Link from "next/link";
 import {
   ArrowLeft,
