@@ -4,8 +4,8 @@ import type { NextConfig } from "next";
 // only while developing. Production must not allow it.
 const scriptSrc =
   process.env.NODE_ENV === "production"
-    ? "script-src 'self' 'unsafe-inline' https://api.razorpay.com https://checkout.razorpay.com"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://api.razorpay.com https://checkout.razorpay.com";
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.razorpay.com https://checkout.razorpay.com"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.razorpay.com https://checkout.razorpay.com";
 
 const csp = [
   "default-src 'self'",
@@ -14,7 +14,7 @@ const csp = [
   "img-src 'self' data: blob: https://res.cloudinary.com https://*.razorpay.com",
   "font-src 'self'",
   "connect-src 'self' https://res.cloudinary.com https://api.cloudinary.com https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com",
-  "frame-src https://api.razorpay.com https://checkout.razorpay.com",
+  "frame-src https://*.razorpay.com https://api.razorpay.com https://checkout.razorpay.com",
   "base-uri 'self'",
 ].join("; ");
 
