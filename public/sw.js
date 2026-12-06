@@ -1,4 +1,4 @@
-const CACHE = "papad-store-v3";
+const CACHE = "papad-store-v4";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -16,6 +16,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
   if (event.request.method !== "GET") return;
+  if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
   if (url.pathname.startsWith("/_next/")) return;
   if (url.pathname.startsWith("/sw.js")) return;
