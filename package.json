@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "env:check": "node scripts/check-env.mjs",
+    "cashfree:check": "node scripts/cashfree-check.mjs",
     "db:check": "node scripts/db-check.mjs",
     "db:seed": "node prisma/seed.mjs",
     "db:backup": "node scripts/db-backup.mjs",

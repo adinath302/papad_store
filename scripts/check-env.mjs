@@ -20,6 +20,7 @@ const RECOMMENDED = [
   ["SMTP_PASS", "Mail app password (order + status emails are skipped without it)"],
   ["CASHFREE_APP_ID", "Online payments"],
   ["CASHFREE_SECRET_KEY", "Online payments"],
+  ["CASHFREE_MODE", "sandbox or production — inferred from NODE_ENV when unset"],
   ["CLOUDINARY_CLOUD_NAME", "Product image uploads"],
   ["CLOUDINARY_API_KEY", "Product image uploads"],
   ["CLOUDINARY_API_SECRET", "Product image uploads"],

@@ -23,9 +23,14 @@ export function getCashfreeMode(): "sandbox" | "production" {
 }
 
 export function getCashfreeBaseUrl(): string {
-  return getCashfreeMode() === "production"
-    ? "https://api.cashfree.com/pg"
-    : "https://sandbox.cashfree.com/pg";
+  if (getCashfreeMode() === "production") {
+    return "https://api.cashfree.com/pg";
+  }
+  // Sandbox only: allow pointing at a local stand-in API so the payment flow
+  // can be exercised without touching Cashfree. Ignored in production mode so a
+  // stray env var can never redirect live payments.
+  const override = (process.env.CASHFREE_BASE_URL || "").trim();
+  return override ? override.replace(/\/+$/, "") : "https://sandbox.cashfree.com/pg";
 }
 
 export async function cashfreeRequest<T = any>(
