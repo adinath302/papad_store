@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image, { ImageProps } from "next/image";
 
 function Shimmer() {
@@ -13,18 +13,21 @@ function Shimmer() {
   );
 }
 
-export default function ImageWithSkeleton(props: ImageProps) {
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    setLoaded(false);
-  }, [props.src]);
-
-  const { onLoad, className, fill, ...rest } = props;
+export default function ImageWithSkeleton({
+  onLoad,
+  className,
+  fill,
+  alt,
+  ...rest
+}: ImageProps) {
+  // Track which src finished loading. When src changes, the stored value no
+  // longer matches, so the shimmer shows again without an extra effect.
+  const [loadedSrc, setLoadedSrc] = useState<ImageProps["src"] | null>(null);
+  const loaded = loadedSrc === rest.src;
 
   const handleLoad: ImageProps["onLoad"] = (event) => {
-    setLoaded(true);
-    onLoad?.(event as any);
+    setLoadedSrc(rest.src);
+    onLoad?.(event);
   };
 
   const imageClassName = `${className ?? ""} transition-opacity duration-300 ${
@@ -37,6 +40,7 @@ export default function ImageWithSkeleton(props: ImageProps) {
         {!loaded && <Shimmer />}
         <Image
           {...rest}
+          alt={alt}
           fill
           className={imageClassName}
           onLoad={handleLoad}
@@ -50,6 +54,7 @@ export default function ImageWithSkeleton(props: ImageProps) {
       {!loaded && <Shimmer />}
       <Image
         {...rest}
+        alt={alt}
         className={imageClassName}
         onLoad={handleLoad}
       />
