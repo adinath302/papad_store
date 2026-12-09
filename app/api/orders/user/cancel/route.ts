@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
 import { logActivity, checkLowStock } from "@/lib/activity";
 import { sendAdminOrderStatusUpdate, sendCustomerOrderStatusUpdate, resolveCustomerEmail, buildOrderEmailData } from "@/lib/email";
-import { isCashfreeConfigured, cashfreeRequest } from "@/lib/cashfree";
+import { cashfreeRequest } from "@/lib/cashfree";
 
 export const runtime = "nodejs";
 

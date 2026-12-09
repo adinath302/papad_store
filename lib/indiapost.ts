@@ -1,5 +1,4 @@
 const PICKUP_STATE = "Maharashtra";
-const PICKUP_PINCODE = process.env.STORE_PINCODE || "413709";
 
 const METRO_CITIES = new Set([
   "Mumbai", "Delhi", "Kolkata", "Chennai", "Bengaluru", "Bangalore",
@@ -23,13 +22,6 @@ const ETD: Record<Zone, string> = {
   metro: "2-3 days",
   same_state: "2-4 days",
   rest_of_india: "3-6 days",
-};
-
-const ZONE_LABELS: Record<Zone, string> = {
-  local: "Local",
-  metro: "Metro",
-  same_state: "Same State",
-  rest_of_india: "Rest of India",
 };
 
 export type IndiaPostOption = {
@@ -70,10 +62,6 @@ export function estimateZone(state: string): Zone {
 }
 
 function determineZone(deliveryState: string, deliveryCity: string): Zone {
-  const localMatch = PICKUP_PINCODE.startsWith(deliveryCity
-    ? PICKUP_PINCODE.slice(0, 4)
-    : "");
-
   if (deliveryState === PICKUP_STATE) {
     const isDeliveryMetro = METRO_CITIES.has(deliveryCity);
     const isPickupMetro = METRO_CITIES.size > 0;

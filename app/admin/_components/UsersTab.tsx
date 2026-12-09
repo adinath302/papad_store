@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Pencil, Trash2, Shield, Check, X as XIcon } from "lucide-react";
+import { Plus, Pencil, Trash2, Check, X as XIcon } from "lucide-react";
 import type { AdminUser, PermissionMap } from "./types";
 import { RESOURCE_ACTIONS, RESOURCE_LABELS } from "./types";
 import { fetchCsrf } from "@/lib/csrf-client";
@@ -19,7 +19,8 @@ function toggleResourceAction(perms: PermissionMap, resource: string, action: st
   const updated = { ...perms };
   if (!updated[resource]) updated[resource] = {};
   if (updated[resource][action]) {
-    const { [action]: _, ...rest } = updated[resource];
+    const rest = { ...updated[resource] };
+    delete rest[action];
     updated[resource] = rest;
     if (Object.keys(updated[resource]).length === 0) delete updated[resource];
   } else {
@@ -59,7 +60,7 @@ function ActionCheckboxes({ perms, onChange }: {
   );
 }
 
-export default function UsersTab({ admins, isOwner, ownerEmail, toast, onAdminChange }: UsersTabProps) {
+export default function UsersTab({ admins, ownerEmail, toast, onAdminChange }: UsersTabProps) {
   const [showAddAdmin, setShowAddAdmin] = useState(false);
   const [addAdminEmail, setAddAdminEmail] = useState("");
   const [addAdminPermissions, setAddAdminPermissions] = useState<PermissionMap>({});

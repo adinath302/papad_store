@@ -1,6 +1,6 @@
 const CACHE = "papad-store-v4";
 
-self.addEventListener("install", (event) => {
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 

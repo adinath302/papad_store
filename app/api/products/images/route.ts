@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getCloudinary } from "@/lib/cloudinary";
 import { cookies } from "next/headers";
 
-async function requireAdmin(req: NextRequest): Promise<boolean> {
+async function requireAdmin(): Promise<boolean> {
   const cookieStore = await cookies();
   const userId = cookieStore.get("userId")?.value;
   if (!userId) return false;
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid CSRF token" }, { status: 403 });
     }
 
-    if (!(await requireAdmin(req))) {
+    if (!(await requireAdmin())) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
@@ -111,7 +111,7 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: "Invalid CSRF token" }, { status: 403 });
     }
 
-    if (!(await requireAdmin(req))) {
+    if (!(await requireAdmin())) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
@@ -145,7 +145,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "Invalid CSRF token" }, { status: 403 });
     }
 
-    if (!(await requireAdmin(req))) {
+    if (!(await requireAdmin())) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

@@ -61,7 +61,7 @@ export default function ContactPage() {
 
       {/* Contact Cards */}
       <div className="max-w-5xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-4 mb-12">
-        {contactDetails.map((item, i) => {
+        {contactDetails.map((item) => {
           const Icon =
             item.label === "Phone"
               ? Phone

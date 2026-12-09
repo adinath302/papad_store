@@ -22,7 +22,7 @@ const ProductCard = memo(function ProductCard({ product, wishlisted: initialWish
   }, [initialWishlisted]);
   const [imgLoaded, setImgLoaded] = useState(false);
   const { toast } = useToast();
-  const { getImage, loading: siteImagesLoading } = useSiteImages();
+  const { getImage } = useSiteImages();
 
   const price = selectedVariant?.price ?? 0;
 

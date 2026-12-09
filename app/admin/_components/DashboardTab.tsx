@@ -10,13 +10,7 @@ import {
   Activity,
   PackageX,
   IndianRupee,
-  ChevronRight,
-  ArrowUpRight,
-  ArrowDownRight,
-  Truck,
   CheckCircle,
-  XCircle,
-  RefreshCw,
 } from "lucide-react";
 import type { Order } from "./types";
 import { statusStyles } from "./types";
@@ -76,7 +70,7 @@ function getActionIcon(action: string) {
   return { icon: Activity, color: "text-stone-500 bg-stone-100" };
 }
 
-export default function DashboardTab({ orders, productsCount }: { orders: Order[]; productsCount: number }) {
+export default function DashboardTab({ orders }: { orders: Order[]; productsCount: number }) {
   const { toast } = useToast();
   const [inventoryAlerts, setInventoryAlerts] = useState<InventoryAlert[]>([]);
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
