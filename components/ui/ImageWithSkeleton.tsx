@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image, { ImageProps } from "next/image";
+import cloudinaryLoader, { isCloudinarySrc } from "@/lib/image-loader";
 
 function Shimmer() {
   return (
@@ -24,6 +25,8 @@ export default function ImageWithSkeleton({
   // longer matches, so the shimmer shows again without an extra effect.
   const [loadedSrc, setLoadedSrc] = useState<ImageProps["src"] | null>(null);
   const loaded = loadedSrc === rest.src;
+  // Cloudinary URLs are served straight from its CDN, not via /_next/image.
+  const loader = isCloudinarySrc(rest.src) ? cloudinaryLoader : undefined;
 
   const handleLoad: ImageProps["onLoad"] = (event) => {
     setLoadedSrc(rest.src);
@@ -42,6 +45,7 @@ export default function ImageWithSkeleton({
           {...rest}
           alt={alt}
           fill
+          loader={loader}
           className={imageClassName}
           onLoad={handleLoad}
         />
@@ -55,6 +59,7 @@ export default function ImageWithSkeleton({
       <Image
         {...rest}
         alt={alt}
+        loader={loader}
         className={imageClassName}
         onLoad={handleLoad}
       />
