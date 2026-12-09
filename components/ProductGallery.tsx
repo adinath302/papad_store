@@ -27,7 +27,7 @@ export default function ProductGallery({
           src={getImage("product_fallback")}
           alt={title}
           fill
-          priority
+          loading="eager"
           className="object-cover"
           sizes="(max-width: 768px) 100vw, 50vw"
         />
@@ -42,7 +42,7 @@ export default function ProductGallery({
           src={images[0].url}
           alt={images[0].alt || title}
           fill
-          priority
+          loading="eager"
           className="object-cover"
           sizes="(max-width: 768px) 100vw, 50vw"
         />
@@ -57,7 +57,7 @@ export default function ProductGallery({
           src={images[selectedIndex].url}
           alt={images[selectedIndex].alt || title}
           fill
-          priority
+          loading="eager"
           className="object-cover"
           sizes="(max-width: 768px) 100vw, 50vw"
         />

@@ -159,7 +159,7 @@ export default function ProductDetails({
                     }
                     alt={product.name}
                     fill
-                    priority
+                    loading="eager"
                     className="object-cover"
                     sizes="(max-width: 768px) 100vw, 50vw"
                   />

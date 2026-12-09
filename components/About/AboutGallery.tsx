@@ -40,7 +40,7 @@ export default function AboutGallery() {
                 src={slide.src}
                 alt="Shivshambho craft"
                 fill
-                priority={i === 0}
+                loading={i === 0 ? "eager" : "lazy"}
                 sizes="(max-width: 768px) 100vw, 1024px"
                 className="object-cover"
               />

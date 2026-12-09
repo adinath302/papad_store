@@ -220,7 +220,7 @@ function LoginForm() {
             alt="Handcrafted Spices"
             fill
             className="object-cover"
-            priority
+            loading="eager"
           />
           <div className="absolute inset-0 bg-black/20" />
         </motion.div>

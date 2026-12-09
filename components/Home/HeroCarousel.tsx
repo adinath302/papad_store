@@ -64,7 +64,7 @@ export default function HeroCarousel() {
             src={slide.img}
             alt={slide.title}
             fill
-            priority={i === 0}
+            loading={i === 0 ? "eager" : "lazy"}
             sizes="100vw"
             className="object-cover brightness-[0.55]"
           />

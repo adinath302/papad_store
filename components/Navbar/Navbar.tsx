@@ -112,7 +112,7 @@ const Navbar = ({ onCartToggle }: { onCartToggle?: () => void }) => {
               width={80}
               height={80}
               className="w-20 h-20 md:w-28 md:h-28 object-contain rounded-lg"
-              priority
+              loading="eager"
             />
           </Link>
 

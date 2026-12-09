@@ -101,7 +101,7 @@ function SignupForm() {
             alt="Handmade Tradition"
             fill
             className="object-cover"
-            priority
+            loading="eager"
           />
           <div className="absolute inset-0 bg-gradient-to-br from-black/50 to-black/20" />
         </motion.div>
