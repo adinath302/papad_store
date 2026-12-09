@@ -6,6 +6,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  startTransition,
   type ReactNode,
 } from "react";
 import { getGuestCart, isLoggedIn } from "./guest-cart";
@@ -38,7 +39,7 @@ export function CartCountProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refresh();
+    startTransition(() => refresh());
     const handler = () => refresh();
     window.addEventListener("cart-updated", handler);
     return () => window.removeEventListener("cart-updated", handler);

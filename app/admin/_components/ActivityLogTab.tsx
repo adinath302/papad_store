@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, startTransition } from "react";
 
 type ActivityLog = {
   id: string;
@@ -49,7 +49,9 @@ export default function ActivityLogTab() {
   };
 
   useEffect(() => {
-    fetchLogs(page, resourceFilter);
+    startTransition(() => {
+      void fetchLogs(page, resourceFilter);
+    });
   }, [page, resourceFilter]);
 
   const resources = [...new Set(logs.map((l) => l.resource))];

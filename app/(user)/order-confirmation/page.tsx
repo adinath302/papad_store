@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 export const dynamic = "force-dynamic";
 
 import { useSearchParams } from "next/navigation";
@@ -43,7 +43,7 @@ export default function OrderConfirmationPage() {
 
   useEffect(() => {
     if (!orderId) {
-      setLoading(false);
+      startTransition(() => setLoading(false));
       return;
     }
     fetch(`/api/orders/${orderId}`)

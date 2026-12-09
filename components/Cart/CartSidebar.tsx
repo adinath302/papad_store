@@ -1,5 +1,11 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  startTransition,
+} from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, ShoppingBag, ArrowRight, Loader2, Truck } from "lucide-react";
 import { FREE_SHIPPING_MIN } from "@/lib/shipping";
@@ -72,8 +78,10 @@ export default function CartSidebar({
 
   useEffect(() => {
     if (!isOpen) return;
-    fetchCart();
-  }, [isOpen]);
+    startTransition(() => {
+      void fetchCart();
+    });
+  }, [isOpen, fetchCart]);
 
   const total = useMemo(
     () =>

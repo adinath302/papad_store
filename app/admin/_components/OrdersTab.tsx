@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, startTransition } from "react";
 import { ShoppingBag, Calculator, TrendingDown, TrendingUp, Search, Download, RefreshCw, X } from "lucide-react";
 import type { Order } from "./types";
 import { statusStyles } from "./types";
@@ -76,7 +76,9 @@ export default function OrdersTab({ isOwner, hasPerm, onOrderChange }: OrdersTab
   }, [paymentFilter, needsShippingOnly, fromDate, toDate]);
 
   useEffect(() => {
-    fetchOrders(currentPage, searchQuery, statusFilter);
+    startTransition(() => {
+      void fetchOrders(currentPage, searchQuery, statusFilter);
+    });
   }, [currentPage, searchQuery, statusFilter, paymentFilter, needsShippingOnly, fromDate, toDate, fetchOrders]);
 
   const handleSearchChange = (value: string) => {

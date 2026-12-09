@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   User,
@@ -187,8 +187,10 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (!checking && user) {
-      if (activeTab === "Addresses") loadAddresses();
-      if (activeTab === "Orders") loadOrders();
+      startTransition(() => {
+        if (activeTab === "Addresses") void loadAddresses();
+        if (activeTab === "Orders") void loadOrders();
+      });
     }
   }, [activeTab, checking, user]);
 

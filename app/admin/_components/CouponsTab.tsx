@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, startTransition } from "react";
 import { Tag, Plus, Trash2, Check, X } from "lucide-react";
 import { fetchCsrf } from "@/lib/csrf-client";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -40,7 +40,11 @@ export default function CouponsTab({ isOwner, toast }: CouponsTabProps) {
     setLoading(false);
   };
 
-  useEffect(() => { fetchCoupons(); }, []);
+  useEffect(() => {
+    startTransition(() => {
+      void fetchCoupons();
+    });
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

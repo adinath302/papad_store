@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "@/components/ui/ImageWithSkeleton";
 import { fetchCsrf } from "@/lib/csrf-client";
@@ -44,7 +44,8 @@ export default function RecentlyViewed() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          setItems(JSON.parse(raw));
+          const parsed = JSON.parse(raw);
+          startTransition(() => setItems(parsed));
         }
       } catch {}
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, startTransition } from "react";
 import { useRouter } from "next/navigation";
 import ProductCard from "./ProductCard";
 import { isLoggedIn } from "@/lib/guest-cart";
@@ -42,7 +42,7 @@ export default function ProductList({
         .catch(() => {});
     } else {
       const ids = getGuestWishlist();
-      if (!cancelled) setWishlistedIds(ids);
+      if (!cancelled) startTransition(() => setWishlistedIds(ids));
     }
     return () => {
       cancelled = true;

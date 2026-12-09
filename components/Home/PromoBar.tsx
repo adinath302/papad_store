@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, startTransition } from "react";
 import { X, Truck, Sparkles, Heart } from "lucide-react";
 
 const promos = [
@@ -17,8 +17,10 @@ export default function PromoBar() {
   const [current, setCurrent] = useState(0);
 
   useEffect(() => {
-    setMounted(true);
-    setDismissed(localStorage.getItem(STORAGE_KEY) === "true");
+    startTransition(() => {
+      setMounted(true);
+      setDismissed(localStorage.getItem(STORAGE_KEY) === "true");
+    });
   }, []);
 
   useEffect(() => {
