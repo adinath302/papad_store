@@ -52,10 +52,10 @@ export default function ContactPage() {
           Get in Touch
         </p>
         <h1 className="text-4xl md:text-5xl font-serif text-stone-900 mb-4">
-          We'd love to hear from you
+          We&apos;d love to hear from you
         </h1>
         <p className="text-stone-500 max-w-lg mx-auto text-sm leading-relaxed">
-          Whether you have a question about our papads, need help with an order, or just want to say namaste — we're here for you.
+          Whether you have a question about our papads, need help with an order, or just want to say namaste — we&apos;re here for you.
         </p>
       </div>
 

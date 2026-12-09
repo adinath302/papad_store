@@ -51,7 +51,7 @@ export default function StockNotificationForm({
       <div className="mt-8 p-5 bg-emerald-50 rounded-xl border border-emerald-200 flex items-center gap-3">
         <Check size={20} className="text-emerald-700 shrink-0" />
         <p className="text-sm text-emerald-800 font-medium">
-          You'll be notified when this product is back in stock.
+          You&apos;ll be notified when this product is back in stock.
         </p>
       </div>
     );
