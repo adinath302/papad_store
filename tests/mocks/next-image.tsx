@@ -14,9 +14,7 @@ export default function NextImageStub({
   src,
   alt,
   fill,
-  sizes,
   priority,
-  loading,
   ...rest
 }: AnyProps) {
   const resolved =
@@ -27,6 +25,7 @@ export default function NextImageStub({
         : "";
 
   return (
+    // eslint-disable-next-line @next/next/no-img-element -- test stub for next/image
     <img
       src={resolved}
       alt={alt ?? ""}

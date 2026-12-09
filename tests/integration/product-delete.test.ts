@@ -34,19 +34,6 @@ vi.mock("@/lib/prisma", () => {
     return { id: args.where.id };
   });
 
-  const tx = {
-    refund: { deleteMany: refundDeleteMany },
-    orderitem: { deleteMany: orderItemDeleteMany },
-    wishlistitem: { deleteMany: async () => ({ count: 0 }) },
-    review: { deleteMany: async () => ({ count: 0 }) },
-    recentlyviewed: { deleteMany: async () => ({ count: 0 }) },
-    stocknotification: { deleteMany: async () => ({ count: 0 }) },
-    productimage: { deleteMany: async () => ({ count: 0 }) },
-    productvariant: { deleteMany: async () => ({ count: 0 }) },
-    cartitem: { deleteMany: async () => ({ count: 0 }) },
-    product: { delete: productDelete },
-  };
-
   return {
     prisma: {
       user: {

@@ -58,4 +58,6 @@ export function AnimatePresence({ children }: { children?: React.ReactNode }) {
   return <>{children}</>;
 }
 
-export default { motion, AnimatePresence };
+const motionMock = { motion, AnimatePresence };
+
+export default motionMock;

@@ -12,9 +12,6 @@ type LinkProps = {
 export default function NextLinkStub({
   href,
   children,
-  prefetch,
-  replace,
-  scroll,
   ...rest
 }: LinkProps) {
   const url = typeof href === "string" ? href : "#";
