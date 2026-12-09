@@ -79,7 +79,7 @@ export default function CheckoutPage() {
     city: "",
     state: "",
     pincode: "",
-    paymentType: "COD",
+    paymentType: "Cashfree",
     saveAddress: true,
   });
 
@@ -370,51 +370,7 @@ export default function CheckoutPage() {
     }
 
     setPlacing(true);
-
-    if (form.paymentType === "Cashfree") {
-      await handleCashfreePayment();
-      return;
-    }
-
-    try {
-      const body: any = { ...form };
-      if (appliedCoupon) {
-        body.couponCode = appliedCoupon.code;
-      }
-      body.items = items.map((item) => ({
-        productId: item.product.id,
-        variantId: item.variantId || null,
-        quantity: item.quantity,
-      }));
-
-      const res = await fetchCsrf("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-
-      const data = await res.json();
-
-      if (data.error) {
-        toast(data.error, "error");
-        setPlacing(false);
-        return;
-      }
-
-      if (form.saveAddress && !isGuest) {
-        await fetchCsrf("/api/address", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(form),
-        });
-      }
-
-      clearGuestCart();
-      router.push(`/order-confirmation?id=${data.id}`);
-    } catch {
-      toast("Something went wrong. Please try again.", "error");
-      setPlacing(false);
-    }
+    await handleCashfreePayment();
   };
 
   if (loading) {
@@ -662,27 +618,6 @@ export default function CheckoutPage() {
                     Payment Method *
                   </label>
                   <div className="space-y-3">
-                    <label className="flex items-center gap-3 p-3 md:p-4 border border-stone-200 rounded-xl cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 transition-all">
-                      <input
-                        type="radio"
-                        name="paymentType"
-                        value="COD"
-                        checked={form.paymentType === "COD"}
-                        onChange={(e) =>
-                          setForm({ ...form, paymentType: e.target.value })
-                        }
-                        className="accent-emerald-700"
-                      />
-                      <div>
-                        <p className="text-sm font-medium text-stone-800">
-                          Cash on Delivery
-                        </p>
-                        <p className="text-xs text-stone-400">
-                          Pay when you receive
-                        </p>
-                      </div>
-                    </label>
-
                     <label className="flex items-center gap-3 p-3 md:p-4 border border-stone-200 rounded-xl cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 transition-all">
                       <input
                         type="radio"

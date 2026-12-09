@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
     "env:check": "node scripts/check-env.mjs",
     "cashfree:check": "node scripts/cashfree-check.mjs",
     "db:check": "node scripts/db-check.mjs",

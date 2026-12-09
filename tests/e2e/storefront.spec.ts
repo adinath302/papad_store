@@ -9,10 +9,10 @@ test.describe("Storefront", () => {
     await expect(page.getByText("Crafted with tradition").first()).toBeVisible();
   });
 
-  test("home page exposes the category and FAQ sections", async ({ page }) => {
+  test("home page exposes the bestsellers and FAQ sections", async ({ page }) => {
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { name: "Explore Our Range" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Bestsellers" })).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Frequently Asked Questions" }),
     ).toBeVisible();
@@ -125,6 +125,8 @@ test.describe("Mobile storefront", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Toggle menu" }).click();
 
-    await expect(page.getByRole("link", { name: "About Us" })).toBeVisible();
+    await expect(
+      page.getByRole("banner").getByRole("link", { name: "About Us" }),
+    ).toBeVisible();
   });
 });
