@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
 // only while developing. Production must not allow it.
 const scriptSrc =
   process.env.NODE_ENV === "production"
-    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://sdk.cashfree.com https://*.cashfree.com"
+    ? "script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://*.cashfree.com"
     : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://sdk.cashfree.com https://*.cashfree.com";
 
 const csp = [
