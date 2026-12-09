@@ -68,7 +68,7 @@ export default function CartPage() {
     return () => {
       window.clearTimeout(t);
     };
-  }, []);
+  }, [fetchCart]);
 
   const total = useMemo(
     () => items.reduce((sum, item) => sum + getItemPrice(item) * item.quantity, 0),

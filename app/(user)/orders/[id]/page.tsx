@@ -86,7 +86,7 @@ export default function OrderDetailPage() {
       .then((data) => setOrder(data))
       .catch(() => toast("Failed to load order", "error"))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, toast]);
 
   const handleCancel = async () => {
     setCancelling(true);

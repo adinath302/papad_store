@@ -329,6 +329,8 @@ export default function SiteImagesTab({ toast }: SiteImagesTabProps) {
                 className="group relative bg-stone-50 rounded-xl border border-stone-200 overflow-hidden"
               >
                 <div className="relative aspect-square">
+                  {/* Admin preview of an uploaded URL, so next/image is not used. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={images[key] || "/use_everywhere.jpg"}
                     alt={label}

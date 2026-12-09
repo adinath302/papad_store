@@ -88,7 +88,7 @@ export default function AdminPage() {
       setLoading(false);
     };
     init();
-  }, [fetchProducts, fetchOrders]);
+  }, [fetchProducts, fetchOrders, fetchAdmins]);
 
   const hasPerm = (resource: string, action: string): boolean => {
     if (isOwner) return true;

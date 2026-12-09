@@ -121,7 +121,7 @@ export default function ProductDetails({
         localStorage.setItem("papad_recently_viewed", JSON.stringify(viewed));
       } catch {}
     }
-  }, [product.id]);
+  }, [product.id, product.image, product.name, product.productvariant]);
 
   return (
     <div className="min-h-screen bg-[#faf8f5]">
