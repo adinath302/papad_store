@@ -6,7 +6,6 @@ import {
   useMemo,
   startTransition,
 } from "react";
-import { motion, AnimatePresence } from "motion/react";
 import { X, ShoppingBag, ArrowRight, Loader2, Truck } from "lucide-react";
 import { FREE_SHIPPING_MIN } from "@/lib/shipping";
 import { useRouter } from "next/navigation";
@@ -98,25 +97,18 @@ export default function CartSidebar({
     router.push("/checkout");
   };
 
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100]"
-          />
+  if (!isOpen) return null;
 
-          <motion.div
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="fixed right-0 inset-y-0 w-full max-w-md bg-white z-[101] shadow-2xl flex flex-col"
-          >
+  return (
+    <div className="fixed inset-0 z-[100]">
+      <div
+        onClick={onClose}
+        className="animate-fade-in absolute inset-0 bg-black/40 backdrop-blur-sm"
+      />
+
+      <div
+        className="animate-slide-in-right absolute right-0 inset-y-0 w-full max-w-md bg-white z-[101] shadow-2xl flex flex-col"
+      >
             <div className="p-6 border-b border-zinc-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <ShoppingBag size={20} className="text-amber-600" />
@@ -221,9 +213,7 @@ export default function CartSidebar({
                 </button>
               </div>
             )}
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+      </div>
+    </div>
   );
 }

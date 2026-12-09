@@ -8,7 +8,6 @@ import {
   useMemo,
   type ReactNode,
 } from "react";
-import { motion, AnimatePresence } from "motion/react";
 
 type ToastType = "success" | "error" | "info" | "warning";
 
@@ -85,57 +84,45 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
 
       <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 z-[999] flex flex-col-reverse gap-3 pointer-events-none">
-        <AnimatePresence>
-          {toasts.map((t) => {
-            const c = config[t.type];
-            return (
-              <motion.div
-                key={t.id}
-                layout
-                initial={{ opacity: 0, x: 80, rotate: 4, scale: 0.9 }}
-                animate={{ opacity: 1, x: 0, rotate: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 80, rotate: -2, scale: 0.9 }}
-                transition={{
-                  type: "spring",
-                  damping: 20,
-                  stiffness: 260,
-                  mass: 0.8,
-                }}
-                className="pointer-events-auto relative flex items-center gap-3 pl-3 pr-4 py-3 bg-white rounded-xl border-2 border-zinc-200 shadow-[0_8px_32px_rgba(0,0,0,0.12)] w-full sm:min-w-[300px] sm:max-w-[400px]"
+        {toasts.map((t) => {
+          const c = config[t.type];
+          return (
+            <div
+              key={t.id}
+              className={`animate-toast-in pointer-events-auto relative flex items-center gap-3 pl-3 pr-4 py-3 bg-white rounded-xl border-2 border-zinc-200 shadow-[0_8px_32px_rgba(0,0,0,0.12)] w-full sm:min-w-[300px] sm:max-w-[400px] ${c.border}`}
+            >
+              <div
+                className={`size-2.5 shrink-0 rounded-full ${c.dot} shadow-[0_0_6px] ${t.type === "success" ? "shadow-emerald-500/50" : t.type === "error" ? "shadow-red-500/50" : t.type === "warning" ? "shadow-amber-500/50" : "shadow-blue-500/50"}`}
+              />
+
+              <p className="text-sm font-semibold text-zinc-800 leading-snug flex-1">
+                {t.message}
+              </p>
+
+              <button
+                onClick={() => removeToast(t.id)}
+                className="p-1 text-zinc-300 hover:text-zinc-600 transition-colors cursor-pointer rounded-md hover:bg-zinc-100 shrink-0"
               >
-                <div
-                  className={`size-2.5 shrink-0 rounded-full ${c.dot} shadow-[0_0_6px] ${t.type === "success" ? "shadow-emerald-500/50" : t.type === "error" ? "shadow-red-500/50" : t.type === "warning" ? "shadow-amber-500/50" : "shadow-blue-500/50"}`}
-                />
-
-                <p className="text-sm font-semibold text-zinc-800 leading-snug flex-1">
-                  {t.message}
-                </p>
-
-                <button
-                  onClick={() => removeToast(t.id)}
-                  className="p-1 text-zinc-300 hover:text-zinc-600 transition-colors cursor-pointer rounded-md hover:bg-zinc-100 shrink-0"
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
                 >
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 14 14"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  >
-                    <path d="M3 3l8 8M11 3l-8 8" />
-                  </svg>
-                </button>
+                  <path d="M3 3l8 8M11 3l-8 8" />
+                </svg>
+              </button>
 
-                <div
-                  className={`absolute bottom-0 left-0 h-[3px] rounded-full ${c.bg} toast-progress`}
-                  style={{ animation: "shrink 3.8s linear forwards" }}
-                />
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
+              <div
+                className={`absolute bottom-0 left-0 h-[3px] rounded-full ${c.bg} toast-progress`}
+                style={{ animation: "shrink 3.8s linear forwards" }}
+              />
+            </div>
+          );
+        })}
       </div>
 
       <style>{`
