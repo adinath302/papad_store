@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -6,27 +7,29 @@ import { serializeProduct, serializeProducts } from "@/lib/serialize-product";
 
 export const revalidate = 60;
 
+// One query per request: generateMetadata and the page share the result.
+const getProduct = cache(async (id: string) => {
+  try {
+    return await prisma.product.findUnique({
+      where: { id },
+      include: {
+        productvariant: true,
+        productimage: { orderBy: { sortOrder: "asc" } },
+      },
+    });
+  } catch {
+    // Database may be unavailable during build
+    return null;
+  }
+});
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-
-  let product: any = null;
-  try {
-    product = await prisma.product.findUnique({
-      where: { id },
-      select: {
-        name: true,
-        description: true,
-        image: true,
-        productvariant: { select: { price: true }, take: 1 },
-      },
-    });
-  } catch {
-    // Database may be unavailable during build
-  }
+  const product = await getProduct(id);
 
   if (!product) {
     return { title: "Product Not Found" };
@@ -53,18 +56,7 @@ export default async function ProductDetailsPage({
 }) {
   const { id } = await params;
 
-  let product: any = null;
-  try {
-    product = await prisma.product.findUnique({
-      where: { id },
-      include: {
-        productvariant: true,
-        productimage: { orderBy: { sortOrder: "asc" } },
-      },
-    });
-  } catch {
-    // Database may be unavailable during build
-  }
+  const product = await getProduct(id);
 
   if (!product) {
     return (
@@ -88,7 +80,17 @@ export default async function ProductDetailsPage({
   try {
     allProducts = await prisma.product.findMany({
       where: { id: { not: id } },
-      include: { productvariant: true },
+      select: {
+        id: true,
+        name: true,
+        image: true,
+        productvariant: { select: { id: true, label: true, price: true } },
+        productimage: {
+          select: { id: true, url: true, alt: true },
+          orderBy: { sortOrder: "asc" },
+          take: 1,
+        },
+      },
       take: 8,
     });
   } catch {

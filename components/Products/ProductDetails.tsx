@@ -18,12 +18,21 @@ import {
 } from "lucide-react";
 import { addToGuestCart, isLoggedIn, notifyCartUpdate } from "@/lib/guest-cart";
 import { fetchCsrf } from "@/lib/csrf-client";
+import dynamic from "next/dynamic";
 import { useToast } from "@/components/Toast/ToastProvider";
-import ProductReviews from "./ProductReviews";
 import ProductGallery from "@/components/ProductGallery";
-import RecentlyViewed from "@/components/RecentlyViewed";
 import StockNotificationForm from "@/components/StockNotificationForm";
 import { useSiteImages } from "@/lib/useSiteImages";
+
+// Below-the-fold sections load after hydration, so they stay out of the
+// first script bundle on mobile.
+const ProductReviews = dynamic(() => import("./ProductReviews"), {
+  ssr: false,
+  loading: () => <div className="mt-16 h-48 rounded-2xl bg-white/70 animate-pulse" />,
+});
+const RecentlyViewed = dynamic(() => import("@/components/RecentlyViewed"), {
+  ssr: false,
+});
 
 export default function ProductDetails({
   product,
