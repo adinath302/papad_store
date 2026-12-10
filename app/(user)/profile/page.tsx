@@ -114,6 +114,7 @@ export default function ProfilePage() {
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [addressesLoading, setAddressesLoading] = useState(false);
   const [showAddAddress, setShowAddAddress] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
@@ -255,27 +256,64 @@ export default function ProfilePage() {
     setChangingPassword(false);
   };
 
-  const handleAddAddress = async () => {
+  const emptyAddressForm = {
+    fullName: "",
+    phone: "",
+    address1: "",
+    address2: "",
+    city: "",
+    state: "",
+    pincode: "",
+  };
+
+  const resetAddressForm = () => {
+    setAddressForm(emptyAddressForm);
+    setEditingAddressId(null);
+    setShowAddAddress(false);
+  };
+
+  const handleEditAddress = (addr: Address) => {
+    setAddressForm({
+      fullName: addr.fullName,
+      phone: addr.phone,
+      address1: addr.address1,
+      address2: addr.address2 || "",
+      city: addr.city,
+      state: addr.state,
+      pincode: addr.pincode,
+    });
+    setEditingAddressId(addr.id);
+    setShowAddAddress(true);
+  };
+
+  const handleSaveAddress = async () => {
     setSavingAddress(true);
     try {
-      await fetchCsrf("/api/address", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...addressForm, saveAddress: true }),
-      });
-      setShowAddAddress(false);
-      setAddressForm({
-        fullName: "",
-        phone: "",
-        address1: "",
-        address2: "",
-        city: "",
-        state: "",
-        pincode: "",
-      });
+      if (editingAddressId) {
+        await fetchCsrf("/api/address", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...addressForm, id: editingAddressId }),
+        });
+      } else {
+        await fetchCsrf("/api/address", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...addressForm, saveAddress: true }),
+        });
+      }
+      resetAddressForm();
       loadAddresses();
     } catch {}
     setSavingAddress(false);
+  };
+
+  const handleDeleteAddress = async (id: string) => {
+    if (!window.confirm("Delete this address?")) return;
+    try {
+      await fetchCsrf(`/api/address?id=${id}`, { method: "DELETE" });
+      loadAddresses();
+    } catch {}
   };
 
   const handleTrackSearch = async () => {
@@ -494,7 +532,7 @@ export default function ProfilePage() {
                 </h2>
               </div>
               <button
-                onClick={() => setShowAddAddress(!showAddAddress)}
+                onClick={() => (showAddAddress ? resetAddressForm() : setShowAddAddress(true))}
                 className="flex items-center gap-1.5 px-4 py-2 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-stone-800 transition shadow-sm"
               >
                 <Plus size={14} strokeWidth={2.5} />
@@ -505,7 +543,7 @@ export default function ProfilePage() {
             {showAddAddress && (
               <div className="mb-8 p-6 bg-stone-50 border border-stone-200 rounded-xl space-y-4">
                 <h3 className="text-sm font-bold text-stone-800 mb-1">
-                  New Address
+                  {editingAddressId ? "Edit Address" : "New Address"}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input
@@ -568,7 +606,7 @@ export default function ProfilePage() {
                   />
                 </div>
                 <button
-                  onClick={handleAddAddress}
+                  onClick={handleSaveAddress}
                   disabled={savingAddress}
                   className="w-full bg-stone-900 text-white font-bold py-3 rounded-xl hover:bg-stone-800 transition text-sm disabled:opacity-50 flex items-center justify-center gap-2"
                 >
@@ -580,7 +618,11 @@ export default function ProfilePage() {
                       </svg>
                       Saving...
                     </>
-                  ) : "Save Address"}
+                  ) : editingAddressId ? (
+                    "Update Address"
+                  ) : (
+                    "Save Address"
+                  )}
                 </button>
               </div>
             )}
@@ -618,6 +660,20 @@ export default function ProfilePage() {
                         <div className="flex items-center gap-1.5 mt-2 text-xs text-stone-400">
                           <Phone size={11} />
                           {addr.phone}
+                        </div>
+                        <div className="flex items-center gap-2 mt-3">
+                          <button
+                            onClick={() => handleEditAddress(addr)}
+                            className="flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-lg transition"
+                          >
+                            <Edit3 size={11} /> Edit
+                          </button>
+                          <button
+                            onClick={() => handleDeleteAddress(addr.id)}
+                            className="flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition"
+                          >
+                            <X size={11} /> Delete
+                          </button>
                         </div>
                       </div>
                     </div>
