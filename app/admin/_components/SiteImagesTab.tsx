@@ -328,14 +328,20 @@ export default function SiteImagesTab({ toast }: SiteImagesTabProps) {
                 key={key}
                 className="group relative bg-stone-50 rounded-xl border border-stone-200 overflow-hidden"
               >
-                <div className="relative aspect-square">
+                <div className="relative aspect-square bg-stone-200/70">
                   {/* Admin preview of an uploaded URL, so next/image is not used. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={images[key] || "/use_everywhere.jpg"}
-                    alt={label}
-                    className="w-full h-full object-cover"
-                  />
+                  {images[key] ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={images[key]}
+                      alt={label}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-xs text-stone-500">
+                      No image
+                    </div>
+                  )}
                   {uploadingKeys.has(key) && (
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                       <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />

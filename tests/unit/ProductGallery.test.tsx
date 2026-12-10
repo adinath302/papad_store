@@ -9,10 +9,9 @@ const images = [
 ];
 
 describe("ProductGallery", () => {
-  it("falls back to the default product image when there are none", () => {
+  it("shows a skeleton instead of a stand-in photo when there are no images", () => {
     render(<ProductGallery images={[]} title="Moong Special" />);
-    const img = screen.getByRole("img", { name: "Moong Special" });
-    expect(img).toHaveAttribute("src", "/use_everywhere.jpg");
+    expect(screen.queryAllByRole("img")).toHaveLength(0);
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 

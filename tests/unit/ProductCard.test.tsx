@@ -107,9 +107,9 @@ describe("ProductCard", () => {
     expect(container.querySelector(".fill-red-500")).toBeInTheDocument();
   });
 
-  it("uses the fallback image when the product has none", () => {
+  it("shows a skeleton instead of a stand-in photo when the product has none", () => {
     renderCard({ ...baseProduct, image: null });
-    expect(screen.getAllByRole("img")[0]).toHaveAttribute("src", "/use_everywhere.jpg");
+    expect(screen.queryAllByRole("img")).toHaveLength(0);
   });
 
   it("shows a minimal price list for variant-less products", () => {
