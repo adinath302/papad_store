@@ -55,7 +55,6 @@ model order {
   cashfreePaymentId String?
   courierName       String?
   trackingId        String?
-  shiprocketShipmentId Int?
   shippingMethod    String?
   createdAt         DateTime    @default(now())
   user              user?       @relation(fields: [userId], references: [id], map: "Order_userId_fkey")
