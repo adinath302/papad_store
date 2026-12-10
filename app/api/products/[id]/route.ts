@@ -2,7 +2,40 @@ import { NextResponse } from "next/server";
 import { validateCsrfToken } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
 import { can, isOwner } from "@/lib/permissions";
+import { sendBackInStockEmail } from "@/lib/email";
 import { cookies } from "next/headers";
+
+// Tell everyone who asked to be notified once a sold-out product is available
+// again. Emails that fail stay un-notified, so they are retried next time.
+async function notifyStockSubscribers(productId: string, productName: string) {
+  const pending = await prisma.stocknotification.findMany({
+    where: { productId, notified: false },
+  });
+
+  if (pending.length === 0) return;
+
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "";
+  const productUrl = `${baseUrl}/products/${productId}`;
+
+  await Promise.all(
+    pending.map(async (entry) => {
+      try {
+        const sent = await sendBackInStockEmail(entry.email, {
+          productName,
+          productUrl,
+        });
+        if (sent) {
+          await prisma.stocknotification.update({
+            where: { id: entry.id },
+            data: { notified: true },
+          });
+        }
+      } catch (error) {
+        console.error("Back-in-stock notification failed:", error);
+      }
+    }),
+  );
+}
 
 async function getCurrentUser() {
   const cookieStore = await cookies();
@@ -36,6 +69,11 @@ export async function PATCH(
     const { id } = await params;
     const body = await req.json();
 
+    const before = await prisma.product.findUnique({
+      where: { id },
+      select: { stock: true },
+    });
+
     const product = await prisma.$transaction(async (tx) => {
       await tx.productvariant.deleteMany({ where: { productId: id } });
       return tx.product.update({
@@ -61,6 +99,15 @@ export async function PATCH(
         include: { productvariant: true },
       });
     });
+
+    const wasSoldOut =
+      before?.stock !== null && before?.stock !== undefined && before.stock <= 0;
+    const isAvailable =
+      product.stock !== null && product.stock !== undefined && product.stock > 0;
+
+    if (wasSoldOut && isAvailable) {
+      await notifyStockSubscribers(product.id, product.name);
+    }
 
     return NextResponse.json(product);
   } catch (error: any) {

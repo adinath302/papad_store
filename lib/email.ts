@@ -645,6 +645,52 @@ export async function sendCustomerOrderStatusUpdate(
   }
 }
 
+export async function sendBackInStockEmail(
+  email: string,
+  data: { productName: string; productUrl: string },
+): Promise<boolean> {
+  const transporter = getTransporter();
+  if (!transporter || !email) return false;
+
+  const html = `
+    <div style="font-family:sans-serif;max-width:600px;margin:0 auto;">
+      <div style="background:#065f46;padding:32px 24px;border-radius:16px 16px 0 0;text-align:center;">
+        <h1 style="color:#fff;margin:0;font-size:22px;font-weight:700;">It's Back in Stock!</h1>
+      </div>
+      <div style="background:#fff;border:1px solid #e5e5e5;border-top:0;padding:32px;border-radius:0 0 16px 16px;">
+        <p style="color:#333;font-size:15px;line-height:1.6;">
+          Namaste,
+        </p>
+        <p style="color:#666;font-size:14px;line-height:1.6;">
+          <strong style="color:#065f46;">${escapeHtml(data.productName)}</strong> is fresh and back in stock. Order now before this batch runs out.
+        </p>
+        <div style="text-align:center;margin-top:24px;">
+          <a href="${escapeHtml(data.productUrl)}" style="display:inline-block;background:#065f46;color:#fff;padding:14px 32px;border-radius:12px;font-size:14px;font-weight:700;text-decoration:none;">
+            Order Now
+          </a>
+        </div>
+        <p style="margin-top:24px;font-size:12px;color:#999;text-align:center;line-height:1.6;">
+          Warm regards,<br>
+          <strong style="color:#065f46;">The Shivshambho Family</strong>
+        </p>
+      </div>
+    </div>
+  `;
+
+  try {
+    await transporter.sendMail({
+      from: getFromAddress(),
+      to: email,
+      subject: `${data.productName} is back in stock - Shivshambho`,
+      html,
+    });
+    return true;
+  } catch (error) {
+    console.error("Failed to send back-in-stock email:", error);
+    return false;
+  }
+}
+
 export function resolveCustomerEmail(
   orderEmail?: string | null,
   userEmail?: string | null,
