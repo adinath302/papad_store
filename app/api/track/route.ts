@@ -8,14 +8,19 @@ export async function GET(req: Request) {
     const orderId = searchParams.get("order");
     const phone = searchParams.get("phone");
 
-    if (!orderId || !phone) {
+    if (!orderId && !phone) {
       return NextResponse.json(
-        { error: "Please provide both Order ID and Phone number" },
+        { error: "Please provide an Order ID or a Phone number" },
         { status: 400 },
       );
     }
 
-    const where = { id: orderId, phone };
+    // The track page sends either the order ID or the phone number, so accept
+    // both alone and use both together when they are present.
+    const where = {
+      ...(orderId ? { id: orderId } : {}),
+      ...(phone ? { phone } : {}),
+    };
 
     const orders = await prisma.order.findMany({
       where,
