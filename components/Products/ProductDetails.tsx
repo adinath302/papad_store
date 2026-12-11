@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, startTransition } from "react";
+import { useRouter } from "next/navigation";
 import Image from "@/components/ui/ImageWithSkeleton";
 import Link from "next/link";
 import {
@@ -15,8 +16,10 @@ import {
   Truck,
   RefreshCw,
   Clock,
+  Zap,
 } from "lucide-react";
 import { addToGuestCart, isLoggedIn, notifyCartUpdate } from "@/lib/guest-cart";
+import { isInGuestWishlist, toggleGuestWishlist } from "@/lib/guest-wishlist";
 import { fetchCsrf } from "@/lib/csrf-client";
 import dynamic from "next/dynamic";
 import { useToast } from "@/components/Toast/ToastProvider";
@@ -55,14 +58,17 @@ export default function ProductDetails({
   );
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [buying, setBuying] = useState(false);
   const [added, setAdded] = useState(false);
+  const [wishlisted, setWishlisted] = useState(false);
+  const router = useRouter();
   const { toast } = useToast();
   const { getImage } = useSiteImages();
 
   const hasVariants = product.productvariant?.length > 0;
 
-  const addToCart = async () => {
-    if (!selectedVariant) return;
+  const addToCart = async (): Promise<boolean> => {
+    if (!selectedVariant) return false;
     setLoading(true);
     try {
       if (!isLoggedIn()) {
@@ -77,7 +83,7 @@ export default function ProductDetails({
         setAdded(true);
         setTimeout(() => setAdded(false), 2000);
         setLoading(false);
-        return;
+        return true;
       }
 
       const res = await fetchCsrf("/api/cart", {
@@ -92,20 +98,90 @@ export default function ProductDetails({
       const data = await res.json();
       if (data.error) {
         toast(data.error, "error");
-      } else {
-        setAdded(true);
-        setTimeout(() => setAdded(false), 2000);
-        notifyCartUpdate();
+        return false;
       }
+      setAdded(true);
+      setTimeout(() => setAdded(false), 2000);
+      notifyCartUpdate();
+      return true;
     } catch {
       toast("Something went wrong.", "error");
+      return false;
     } finally {
       setLoading(false);
     }
   };
 
-  const outOfStock = product.stock === 0;
+  const buyNow = async () => {
+    setBuying(true);
+    const ok = await addToCart();
+    setBuying(false);
+    if (ok) router.push("/checkout");
+  };
 
+  const toggleWishlist = async () => {
+    if (isLoggedIn()) {
+      const res = await fetchCsrf("/api/wishlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: product.id }),
+      });
+      const data = await res.json();
+      if (data.error) {
+        toast(data.error, "error");
+        return;
+      }
+      setWishlisted(Boolean(data.added));
+      toast(data.added ? "Added to wishlist" : "Removed from wishlist", "success");
+      return;
+    }
+    const nowSaved = toggleGuestWishlist(product.id);
+    setWishlisted(nowSaved);
+    toast(nowSaved ? "Added to wishlist" : "Removed from wishlist", "success");
+  };
+
+  const shareProduct = async () => {
+    const url = window.location.href;
+    const shareData = { title: product.name, text: product.name, url };
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch {
+        return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("Link copied", "success");
+    } catch {
+      toast("Could not copy the link", "error");
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      if (!isLoggedIn()) {
+        startTransition(() => setWishlisted(isInGuestWishlist(product.id)));
+        return;
+      }
+      try {
+        const res = await fetch("/api/wishlist");
+        if (!res.ok) return;
+        const data = await res.json();
+        const saved =
+          Array.isArray(data) && data.some((item: any) => item.productId === product.id);
+        if (!cancelled) startTransition(() => setWishlisted(Boolean(saved)));
+      } catch {}
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [product.id]);
+
+  const outOfStock = product.stock === 0;
   useEffect(() => {
     const loggedIn = document.cookie.includes("isLoggedIn=true");
     if (loggedIn) {
@@ -231,7 +307,7 @@ export default function ProductDetails({
             <div className="mt-6 grid grid-cols-2 gap-3">
               {[
                 { icon: ShieldCheck, text: "100% Natural" },
-                { icon: Truck, text: "Free Shipping" },
+                { icon: Truck, text: "Free over ₹599" },
                 { icon: RefreshCw, text: "Easy Returns" },
                 { icon: Heart, text: "Premium Quality" },
               ].map((item) => (
@@ -310,7 +386,7 @@ export default function ProductDetails({
 
               <button
                 onClick={addToCart}
-                disabled={loading || outOfStock || !selectedVariant}
+                disabled={loading || buying || outOfStock || !selectedVariant}
                 className="flex-1 bg-emerald-800 hover:bg-emerald-700 text-white py-4 px-8 rounded-xl font-bold text-sm tracking-wide transition-all disabled:bg-stone-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {loading ? (
@@ -329,6 +405,21 @@ export default function ProductDetails({
               </button>
             </div>
 
+            {/* Buy now */}
+            <button
+              onClick={buyNow}
+              disabled={loading || buying || outOfStock || !selectedVariant}
+              className="mt-3 w-full border border-emerald-800 text-emerald-800 hover:bg-emerald-50 py-4 px-8 rounded-xl font-bold text-sm tracking-wide transition-colors disabled:border-stone-200 disabled:text-stone-400 disabled:hover:bg-white flex items-center justify-center gap-2"
+            >
+              {buying ? (
+                <Loader2 size={20} className="animate-spin" />
+              ) : (
+                <>
+                  <Zap size={20} /> Buy Now
+                </>
+              )}
+            </button>
+
             {/* Stock info */}
             {!outOfStock && product.stock != null && (
               <p className="mt-4 text-xs text-stone-400">
@@ -344,13 +435,22 @@ export default function ProductDetails({
 
             {/* Share */}
             <div className="mt-8 pt-8 border-t border-stone-200 flex flex-wrap items-center gap-4">
-              <button className="flex items-center gap-2 text-xs text-stone-400 hover:text-stone-600 transition-colors">
+              <button
+                onClick={shareProduct}
+                className="flex items-center gap-2 text-xs text-stone-400 hover:text-stone-600 transition-colors"
+              >
                 <Share2 size={14} />
                 Share
               </button>
-              <button className="flex items-center gap-2 text-xs text-stone-400 hover:text-red-500 transition-colors">
-                <Heart size={14} />
-                Wishlist
+              <button
+                onClick={toggleWishlist}
+                className="flex items-center gap-2 text-xs text-stone-400 hover:text-red-500 transition-colors"
+              >
+                <Heart
+                  size={14}
+                  className={wishlisted ? "fill-red-500 text-red-500" : undefined}
+                />
+                {wishlisted ? "Saved" : "Wishlist"}
               </button>
             </div>
           </div>

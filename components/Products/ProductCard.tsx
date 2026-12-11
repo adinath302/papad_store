@@ -94,6 +94,11 @@ const ProductCard = memo(function ProductCard({ product, wishlisted: initialWish
               </span>
             )}
           </Link>
+          {!outOfStock && product.stock != null && product.stock > 0 && product.stock <= 5 && (
+            <span className="absolute bottom-2.5 left-2.5 z-10 bg-amber-500 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full">
+              Only {product.stock} left
+            </span>
+          )}
           <button
             onClick={async (e) => {
               e.preventDefault();
