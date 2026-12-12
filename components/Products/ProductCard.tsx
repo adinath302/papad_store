@@ -3,7 +3,7 @@
 import { useState, memo, useEffect } from "react";
 import Image from "@/components/ui/ImageWithSkeleton";
 import Link from "next/link";
-import { Star, Loader2, Plus, Minus, Heart, Clock } from "lucide-react";
+import { Star, Loader2, Plus, Minus, Heart, Clock, Ban } from "lucide-react";
 import { addToGuestCart, isLoggedIn, notifyCartUpdate } from "@/lib/guest-cart";
 import { fetchCsrf } from "@/lib/csrf-client";
 import { toggleGuestWishlist } from "@/lib/guest-wishlist";
@@ -171,6 +171,11 @@ const ProductCard = memo(function ProductCard({ product, wishlisted: initialWish
         <div className="flex items-center gap-1.5 text-amber-700">
           <Clock size={10} />
           <span className="text-[10px] font-semibold">Made Fresh — Ships in 3-7 days</span>
+        </div>
+
+        <div className="flex items-center gap-1.5 text-stone-500">
+          <Ban size={10} />
+          <span className="text-[10px] font-semibold">No Returns — Food Item</span>
         </div>
 
         {product.productvariant?.length > 1 && (

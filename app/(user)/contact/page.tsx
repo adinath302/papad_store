@@ -35,7 +35,7 @@ const faqs = [
   },
   {
     q: "What is your return policy?",
-    a: "We want you to love every bite. If anything is amiss, reach out within 7 days and we'll make it right.",
+    a: "Papad is a food item, so we do not accept returns. If your parcel arrives damaged or wrong, send us a photo within 48 hours and we will replace it or refund it.",
   },
   {
     q: "Do you ship internationally?",

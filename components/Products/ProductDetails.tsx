@@ -14,7 +14,7 @@ import {
   Share2,
   ShieldCheck,
   Truck,
-  RefreshCw,
+  Ban,
   Clock,
   Zap,
 } from "lucide-react";
@@ -308,7 +308,7 @@ export default function ProductDetails({
               {[
                 { icon: ShieldCheck, text: "100% Natural" },
                 { icon: Truck, text: "Free over ₹599" },
-                { icon: RefreshCw, text: "Easy Returns" },
+                { icon: Ban, text: "No Returns" },
                 { icon: Heart, text: "Premium Quality" },
               ].map((item) => (
                 <div
@@ -325,6 +325,20 @@ export default function ProductDetails({
             <div className="mt-4 flex items-center gap-2 px-4 py-2.5 bg-amber-50 border border-amber-200 rounded-xl">
               <Clock size={14} className="text-amber-700 shrink-0" />
               <span className="text-xs font-semibold text-amber-800">Made Fresh — Ships in 3-7 days</span>
+            </div>
+
+            {/* No returns notice */}
+            <div className="mt-2 flex items-start gap-2 px-4 py-2.5 bg-stone-100 border border-stone-200 rounded-xl">
+              <Ban size={14} className="text-stone-600 shrink-0 mt-0.5" />
+              <span className="text-xs text-stone-600 leading-relaxed">
+                <strong className="font-semibold text-stone-800">No returns.</strong>{" "}
+                Papad is a food item, so we cannot take it back after it ships. If it
+                arrives damaged or wrong, send a photo within 48 hours and we will
+                replace it or refund it.{" "}
+                <Link href="/returns" className="underline hover:text-stone-800">
+                  Read the policy
+                </Link>
+              </span>
             </div>
 
             {/* Variant Selector */}

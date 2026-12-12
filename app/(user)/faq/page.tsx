@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "FAQ | Papad Store",
   description:
-    "Frequently asked questions about Papad Store products, ordering, shipping, and returns.",
+    "Frequently asked questions about Papad Store products, ordering, shipping, payments and returns.",
 };
 
 const faqs = [
@@ -44,8 +44,8 @@ const faqs = [
     a: "Yes, you can cancel your order if the status is PENDING. Visit your Orders page and click Cancel. Once an order is processed or shipped, cancellations are not possible.",
   },
   {
-    q: "Do you offer refunds?",
-    a: "If your order arrives damaged or there is an issue, we will make it right — whether through a replacement or a full refund. Just send us a photo within 48 hours of delivery and we will take care of it.",
+    q: "Do you accept returns?",
+    a: "No. Papad is a food item, so we do not accept returns or exchanges. If your parcel arrives damaged or you receive a wrong item, send us a photo within 48 hours of delivery and we will replace it or refund it. See our No Returns Policy for full details.",
   },
 ];
 
