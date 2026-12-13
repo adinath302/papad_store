@@ -73,7 +73,6 @@ export default function ProductsTab({ products, isOwner, hasPerm, onProductChang
       toast("Please select an image file", "error");
       return;
     }
-
     setUploading(true);
     try {
       const imageUrl = await uploadImage(file);
