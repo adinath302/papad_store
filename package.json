@@ -14,6 +14,7 @@
     "cashfree:check": "node scripts/cashfree-check.mjs",
     "db:check": "node scripts/db-check.mjs",
     "db:seed": "node prisma/seed.mjs",
+    "db:migrate:prod": "node scripts/db-migrate-prod.mjs",
     "db:backup": "node scripts/db-backup.mjs",
     "db:restore": "node scripts/db-restore.mjs"
   },
