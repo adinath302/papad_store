@@ -125,6 +125,13 @@ const baseOrderBody = {
   items: [{ productId: "p1", quantity: 1 }],
 };
 
+// Shipping is now priced from the delivery pincode and the parcel weight.
+const expectedShipping = (subtotal: number) =>
+  calculateShippingFee(subtotal, "Maharashtra", {
+    pincode: baseOrderBody.pincode,
+    totalWeight: 500,
+  });
+
 const cashfreeEnv = () => {
   vi.stubEnv("CASHFREE_APP_ID", "TEST_APP_ID");
   vi.stubEnv("CASHFREE_SECRET_KEY", "test_secret_key");
@@ -165,7 +172,7 @@ describe("POST /api/payment/init", () => {
 
   it("creates a sandbox Cashfree order and returns its payment session", async () => {
     const subtotal = 100;
-    const shipping = calculateShippingFee(subtotal, "Maharashtra");
+    const shipping = expectedShipping(subtotal);
     const fetchMock = cashfreeFetch((url) => {
       expect(url).toBe("https://sandbox.cashfree.com/pg/orders");
       return {
@@ -206,7 +213,7 @@ describe("POST /api/payment/init", () => {
 
 describe("POST /api/checkout (online payment verification)", () => {
   const orderVerified = () => {
-    const total = 100 + calculateShippingFee(100, "Maharashtra");
+    const total = 100 + expectedShipping(100);
     return cashfreeFetch((url) => {
       if (url.endsWith("/payments")) {
         return {
@@ -275,7 +282,7 @@ describe("POST /api/checkout (online payment verification)", () => {
       status: "CONFIRMED",
       cashfreeOrderId: "cf_order_1",
       cashfreePaymentId: "777",
-      totalAmount: 100 + calculateShippingFee(100, "Maharashtra"),
+      totalAmount: 100 + expectedShipping(100),
     });
     // Stock is decremented inside the same transaction.
     expect(h.stockUpdates).toHaveLength(1);

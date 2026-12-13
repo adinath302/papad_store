@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
 import { isCashfreeConfigured, cashfreeRequest } from "@/lib/cashfree";
 import { sendAdminOrderNotification, sendCustomerOrderConfirmation, resolveCustomerEmail, buildOrderEmailData } from "@/lib/email";
-import { calculateShippingFee } from "@/lib/shipping";
+import { calculateShippingFee, shippingWeightForItem } from "@/lib/shipping";
 
 export const runtime = "nodejs";
 
@@ -164,17 +164,16 @@ export async function POST(req: Request) {
           );
         }
       }
+      const variant = ci.variantId
+        ? product.productvariant.find((v: any) => v.id === ci.variantId)
+        : product.productvariant[0] ?? null;
+
       cartItems.push({
         productId: ci.productId,
         variantId: ci.variantId || null,
         quantity,
-        unitPrice: (() => {
-          if (ci.variantId) {
-            const v = product.productvariant.find((vv: any) => vv.id === ci.variantId);
-            return v ? v.price : 0;
-          }
-          return product.productvariant.length > 0 ? product.productvariant[0].price : 0;
-        })(),
+        unitPrice: variant ? variant.price : 0,
+        weight: shippingWeightForItem(product, variant, quantity),
         product,
       });
     }
@@ -183,7 +182,14 @@ export async function POST(req: Request) {
       return sum + item.unitPrice * item.quantity;
     }, 0);
 
-    const shippingCost = calculateShippingFee(subtotal, state);
+    const totalWeight = cartItems.reduce(
+      (sum: number, item: any) => sum + item.weight,
+      0,
+    );
+    const shippingCost = calculateShippingFee(subtotal, state, {
+      pincode,
+      totalWeight,
+    });
     let totalAmount = subtotal + shippingCost;
     let discount = 0;
 

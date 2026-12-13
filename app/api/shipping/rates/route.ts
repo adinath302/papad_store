@@ -1,7 +1,17 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getIndiaPostOptions } from "@/lib/indiapost";
+import { checkPincode } from "@/lib/indiapost";
 import { validateCsrfToken } from "@/lib/csrf";
+import {
+  FREE_SHIPPING_MIN,
+  SHIPPING_ETA,
+  SHIPPING_SERVICE,
+  calculateShippingFee,
+  shippingWeightForItem,
+  shippingZoneForPincode,
+} from "@/lib/shipping";
+
+export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   try {
@@ -10,13 +20,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid CSRF token" }, { status: 403 });
     }
 
-    const { pincode, items } = await req.json();
+    const { pincode, state, items } = await req.json();
 
-    if (!pincode || !items || !Array.isArray(items) || items.length === 0) {
-      return NextResponse.json(
-        { error: "Missing pincode or items" },
-        { status: 400 },
-      );
+    if (!/^\d{6}$/.test(String(pincode || ""))) {
+      return NextResponse.json({ error: "Invalid pincode" }, { status: 400 });
+    }
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return NextResponse.json({ error: "Missing items" }, { status: 400 });
     }
 
     let totalWeight = 0;
@@ -33,31 +43,43 @@ export async function POST(req: Request) {
       const product = productMap.get(gi.productId);
       if (!product) continue;
 
-      if (gi.variantId) {
-        const variant = product.productvariant.find(
-          (v) => v.id === gi.variantId,
-        );
-        if (variant) {
-          totalWeight += (variant.weight || 500) * gi.quantity;
-          subtotal += variant.price * gi.quantity;
-        }
-      } else if (product.productvariant.length > 0) {
-        const v = product.productvariant[0];
-        totalWeight += (v.weight || 500) * gi.quantity;
-        subtotal += v.price * gi.quantity;
-      }
+      const quantity = Math.max(1, Number(gi.quantity) || 1);
+      const variant = gi.variantId
+        ? product.productvariant.find((v) => v.id === gi.variantId)
+        : product.productvariant[0];
+
+      if (gi.variantId && !variant) continue;
+
+      subtotal += (variant?.price ?? 0) * quantity;
+      totalWeight += shippingWeightForItem(product, variant, quantity);
     }
 
-    const { options, pincodeInfo } = await getIndiaPostOptions({
-      deliveryPincode: pincode,
-      totalWeight: totalWeight || 500,
+    if (subtotal <= 0) {
+      return NextResponse.json({ error: "Items not found" }, { status: 400 });
+    }
+
+    // City and state are for display only. The price comes from the pincode
+    // zone, so a slow or failed lookup never changes the amount.
+    const pincodeInfo: { valid: boolean; city?: string; state?: string } =
+      await checkPincode(String(pincode)).catch(() => ({ valid: false }));
+
+    const zone = shippingZoneForPincode(String(pincode));
+    const shippingCost = calculateShippingFee(subtotal, state, {
+      pincode,
+      totalWeight,
     });
 
     return NextResponse.json({
+      pincode: String(pincode),
       subtotal,
       totalWeight,
-      couriers: options,
-      pincodeInfo,
+      shippingCost,
+      freeShipping: subtotal >= FREE_SHIPPING_MIN,
+      zone,
+      eta: SHIPPING_ETA[zone],
+      service: SHIPPING_SERVICE,
+      city: pincodeInfo?.valid ? pincodeInfo.city ?? null : null,
+      state: pincodeInfo?.valid ? pincodeInfo.state ?? null : null,
     });
   } catch (error: any) {
     console.error("SHIPPING RATES ERROR:", error);

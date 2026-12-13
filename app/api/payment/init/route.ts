@@ -8,7 +8,7 @@ import {
   cashfreeRequest,
 } from "@/lib/cashfree";
 import { prisma } from "@/lib/prisma";
-import { calculateShippingFee } from "@/lib/shipping";
+import { calculateShippingFee, shippingWeightForItem } from "@/lib/shipping";
 
 export const runtime = "nodejs";
 
@@ -33,7 +33,8 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const { state, items: clientItems, couponCode, fullName, email, phone } = body;
+    const { state, pincode, items: clientItems, couponCode, fullName, email, phone } =
+      body;
 
     if (!clientItems || !Array.isArray(clientItems) || clientItems.length === 0) {
       return NextResponse.json({ error: "Cart is empty" }, { status: 400 });
@@ -47,6 +48,7 @@ export async function POST(req: Request) {
     const productMap = new Map(products.map((p) => [p.id, p]));
 
     let subtotal = 0;
+    let totalWeight = 0;
     for (const ci of clientItems) {
       const quantity = Number(ci.quantity);
       if (!Number.isInteger(quantity) || quantity < 1) {
@@ -60,10 +62,9 @@ export async function POST(req: Request) {
         );
       }
       let price = 0;
+      let variant = null;
       if (ci.variantId) {
-        const variant = product.productvariant.find(
-          (v) => v.id === ci.variantId,
-        );
+        variant = product.productvariant.find((v) => v.id === ci.variantId);
         if (!variant) {
           return NextResponse.json(
             { error: `Variant not found for ${product.name}` },
@@ -72,14 +73,17 @@ export async function POST(req: Request) {
         }
         price = variant.price;
       } else {
-        price = product.productvariant.length > 0
-          ? product.productvariant[0].price
-          : 0;
+        variant = product.productvariant[0] ?? null;
+        price = variant ? variant.price : 0;
       }
       subtotal += price * quantity;
+      totalWeight += shippingWeightForItem(product, variant, quantity);
     }
 
-    const shippingCost = calculateShippingFee(subtotal, state);
+    const shippingCost = calculateShippingFee(subtotal, state, {
+      pincode,
+      totalWeight,
+    });
     let totalAmount = subtotal + shippingCost;
 
     if (couponCode) {

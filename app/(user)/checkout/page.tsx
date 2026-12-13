@@ -42,6 +42,18 @@ interface SavedAddress {
   pincode: string;
 }
 
+interface ShippingQuote {
+  pincode: string;
+  shippingCost: number;
+  city?: string | null;
+  state?: string | null;
+  eta: string;
+  zone: string;
+  totalWeight: number;
+  freeShipping: boolean;
+  service?: string;
+}
+
 const getItemPrice = (item: CartItemType) => {
   if (item.variantId) {
     const variant = item.product?.productvariant?.find(
@@ -177,10 +189,76 @@ export default function CheckoutPage() {
     [items],
   );
 
-  const shippingCost = useMemo(
-    () => calculateShippingFee(subtotal, form.state),
-    [subtotal, form.state],
+  const [quote, setQuote] = useState<ShippingQuote | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteError, setQuoteError] = useState("");
+
+  const cartKey = useMemo(
+    () =>
+      items
+        .map((item) => `${item.product.id}:${item.variantId || ""}:${item.quantity}`)
+        .join("|"),
+    [items],
   );
+
+  useEffect(() => {
+    const pin = form.pincode.trim();
+    if (!/^\d{6}$/.test(pin) || items.length === 0) return;
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      if (cancelled) return;
+      setQuoteLoading(true);
+      setQuoteError("");
+      try {
+        const res = await fetchCsrf("/api/shipping/rates", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            pincode: pin,
+            items: items.map((item) => ({
+              productId: item.product.id,
+              variantId: item.variantId || null,
+              quantity: item.quantity,
+            })),
+          }),
+        });
+        const data = await res.json();
+        if (cancelled) return;
+        if (!res.ok || data.error) {
+          setQuoteError(data.error || "Could not check delivery for this pincode");
+          return;
+        }
+        setQuote(data);
+        setForm((prev) => ({
+          ...prev,
+          city: prev.city || data.city || "",
+          state: prev.state || data.state || "",
+        }));
+      } catch {
+        if (!cancelled) {
+          setQuoteError("Could not check delivery for this pincode");
+        }
+      } finally {
+        if (!cancelled) setQuoteLoading(false);
+      }
+    }, 400);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [form.pincode, cartKey, items]);
+
+  const activeQuote = useMemo(
+    () => (quote && quote.pincode === form.pincode.trim() ? quote : null),
+    [quote, form.pincode],
+  );
+
+  const shippingCost = useMemo(() => {
+    if (activeQuote) return activeQuote.shippingCost;
+    return calculateShippingFee(subtotal, form.state);
+  }, [activeQuote, subtotal, form.state]);
 
   const applyCoupon = useCallback(async () => {
     if (!couponCode.trim()) return;
@@ -224,6 +302,7 @@ export default function CheckoutPage() {
     try {
       const body: any = {
         state: form.state,
+        pincode: form.pincode,
         fullName: form.fullName,
         email: form.email,
         phone: form.phone,
@@ -596,6 +675,23 @@ export default function CheckoutPage() {
                     {fieldErrors.has("pincode") && (
                       <p className="text-[11px] text-red-500 mt-1 ml-1 font-medium">Required</p>
                     )}
+                    {form.pincode.trim().length === 6 && (
+                      <p className="text-[11px] mt-1.5 ml-1">
+                        {quoteLoading || (!activeQuote && !quoteError) ? (
+                          <span className="text-stone-400">Checking delivery to {form.pincode}…</span>
+                        ) : quoteError ? (
+                          <span className="text-amber-600">{quoteError}</span>
+                        ) : activeQuote ? (
+                          <span className="text-emerald-700 font-medium">
+                            {activeQuote.shippingCost === 0
+                              ? "Free delivery"
+                              : `Delivery ₹${activeQuote.shippingCost}`}
+                            {activeQuote.city ? ` to ${activeQuote.city}` : ""}
+                            {activeQuote.state ? `, ${activeQuote.state}` : ""} · {activeQuote.eta}
+                          </span>
+                        ) : null}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -733,6 +829,11 @@ export default function CheckoutPage() {
                       <span className="text-stone-600">₹{shippingCost}</span>
                     )}
                   </div>
+                  {activeQuote && shippingCost > 0 && (
+                    <p className="text-[11px] text-stone-400 -mt-2">
+                      {activeQuote.service || "India Post Speed Post"} · {activeQuote.eta}
+                    </p>
+                  )}
                   {discount > 0 && (
                     <div className="flex justify-between text-sm text-emerald-700">
                       <span>Discount</span>
