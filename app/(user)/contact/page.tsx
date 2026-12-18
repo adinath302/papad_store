@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Phone, Mail, MapPin, Headphones } from "lucide-react";
 import Link from "next/link";
+import { FSSAI_LICENSE_NUMBER } from "@/lib/business";
 
 export const metadata: Metadata = {
   title: "Contact Us | Papad Store",
@@ -90,6 +91,11 @@ export default function ContactPage() {
           );
         })}
       </div>
+
+      {/* FSSAI licence */}
+      <p className="text-center text-xs font-semibold tracking-wide text-stone-500 mb-12">
+        FSSAI Lic. No. {FSSAI_LICENSE_NUMBER}
+      </p>
 
       {/* Support Section */}
       <div className="max-w-3xl mx-auto px-6 mb-12">

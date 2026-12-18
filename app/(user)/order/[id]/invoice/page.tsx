@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import PrintButton from "@/components/Invoice/PrintButton";
+import { FSSAI_LICENSE_NUMBER } from "@/lib/business";
 
 export const dynamic = "force-dynamic";
 
@@ -96,6 +97,9 @@ export default async function InvoicePage({
             </h1>
             <p className="text-sm text-stone-500 mt-1">
               Crafted with tradition since 1984
+            </p>
+            <p className="text-xs text-stone-500 mt-1">
+              FSSAI Lic. No. {FSSAI_LICENSE_NUMBER}
             </p>
           </div>
 
